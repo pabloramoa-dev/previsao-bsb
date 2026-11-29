@@ -90,7 +90,7 @@ class Alertas14h(unittest.TestCase):
         for tipo, rotulo in ROTULOS.items():
             with self.subTest(tipo=tipo):
                 rel = {"eventos": [{"tipo": tipo, "local": "Brasília"}],
-                       "canal": "@previsaobsb"}
+                       "canal": "@tempobsb"}
                 falas = ["Atenção, Brasília!", "Risco previsto.", "Orientações.", "Compartilhe."]
                 with patch("tools.alerta_14h_roteiro.montar", return_value=(falas, "")):
                     beats = batidas(rel)

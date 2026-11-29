@@ -1,11 +1,11 @@
-"""Gera o boletim regional do @previsaobsb para o dia local."""
+"""Gera o boletim regional do @tempobsb para o dia local."""
 import json
 from datetime import date, datetime
 from urllib.parse import urlencode
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
-# As 35 RAs oficiais (GDF), distribuídas em cinco setores editoriais.
+# As 35 RAs oficiais (GDF), distribuídas em seis setores editoriais.
 # Coordenadas aproximadas de núcleos urbanos: não representam toda a RA.
 # https://www.gdfsaude.df.gov.br/web/guest
 REGIOES = {
@@ -33,7 +33,6 @@ REGIOES = {
         ("Ceilândia", -15.82, -48.11),
         ("Taguatinga", -15.83, -48.06),
         ("Brazlândia", -15.67, -48.2),
-        ("Samambaia", -15.88, -48.09),
         ("Sol Nascente/Pôr do Sol", -15.82, -48.14),
         ("SCIA/Estrutural", -15.78, -47.98),
         ("Vicente Pires", -15.83, -48.01),
@@ -41,10 +40,13 @@ REGIOES = {
     "Sul": [
         ("Gama", -16.02, -48.06),
         ("Santa Maria", -16, -47.99),
+        ("Park Way", -15.91, -47.94),
+    ],
+    "Sudoeste": [
+        ("Samambaia", -15.88, -48.09),
         ("Recanto das Emas", -15.92, -48.06),
         ("Riacho Fundo", -15.89, -48.01),
         ("Riacho Fundo II", -15.91, -48.04),
-        ("Park Way", -15.91, -47.94),
         ("Água Quente", -16.01, -48.17),
     ],
     "Leste": [
@@ -76,14 +78,14 @@ def selecionar_localidades(data_publicacao, turno):
     ]
 
 
-def indice_destaque(data_publicacao, turno, quantidade=5):
-    """Altera também o primeiro lugar falado, atravessando os cinco setores."""
+def indice_destaque(data_publicacao, turno, quantidade=len(REGIOES)):
+    """Altera também o primeiro lugar falado, atravessando os seis setores."""
     if quantidade < 1:
         raise ValueError("Nenhuma localidade para destacar")
     return indice_slot(data_publicacao, turno) % quantidade
 
 def boletim(dia, turno='manha', data_publicacao=None):
-    linhas = [f"@previsaobsb | Previsão para {dia:%d/%m/%Y}"]
+    linhas = [f"@tempobsb | Previsão para {dia:%d/%m/%Y}"]
     for setor, (nome, lat, lon) in selecionar_localidades(data_publicacao or dia, turno):
         campos = ["temperature_2m_min", "temperature_2m_max", "precipitation_sum", "relative_humidity_2m_min"]
         query = urlencode(dict(latitude=lat, longitude=lon, daily=",".join(campos),

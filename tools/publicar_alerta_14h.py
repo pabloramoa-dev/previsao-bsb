@@ -5,9 +5,10 @@ import argparse, json, os, re, time
 from pathlib import Path
 from urllib.parse import urlparse
 import requests
+from publicador.pausa_migracao import exigir_liberacao
 from tools.alerta_14h import validar
 
-EXPECTED="previsaobsb"
+EXPECTED="tempobsb"
 STATE=Path("data/alertas_14h_publicados.json")
 
 def main():
@@ -51,6 +52,7 @@ def main():
     conta=get(uid,"id,username")
     if str(conta.get("id"))!=uid or conta.get("username","").lower()!=EXPECTED:
         raise ValueError("Conta de Instagram inesperada: publicação BLOQUEADA")
+    exigir_liberacao()
     estado=json.loads(STATE.read_text()) if STATE.exists() else {}
     rec=estado.setdefault(rel["data"],{})
     def salvar():

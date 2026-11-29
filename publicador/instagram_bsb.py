@@ -1,4 +1,4 @@
-"""Publicador oficial do @previsaobsb (Meta Graph API).
+"""Publicador oficial do @tempobsb (Meta Graph API).
 
 Diferenças em relação ao Previsão RJ:
   * o repositório é PRIVADO, então o MP4 NÃO é hospedado em Release público:
@@ -8,7 +8,7 @@ Diferenças em relação ao Previsão RJ:
     o host é escolhido pelo prefixo do token, como no O Tempo SP.
 
 Travas (nenhuma pode ser desligada por variável):
-  1. a conta retornada pela Meta precisa ser exatamente @previsaobsb E ter o
+  1. a conta retornada pela Meta precisa ser exatamente @tempobsb E ter o
      mesmo ID numérico do secret IG_USER_ID;
   2. um turno (data + manha/noite) só publica uma vez (data/publicacoes.json);
   3. legenda idêntica já presente no perfil bloqueia;
@@ -35,7 +35,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 ESTADO = ROOT / "data" / "publicacoes.json"
 BRT = timezone(timedelta(hours=-3))
-VERSAO_PADRAO = "v27.0"   # versão atual da Graph API (validada no @previsaobsb em 10/11/2026)
+VERSAO_PADRAO = "v27.0"   # versão atual da Graph API (validada no perfil anterior em 10/11/2026)
 
 
 class Bloqueio(RuntimeError):
@@ -48,7 +48,7 @@ def cfg() -> dict:
     user = (os.environ.get("IG_USER_ID") or "").strip()
     token = (os.environ.get("IG_ACCESS_TOKEN") or "").strip()
     versao = (os.environ.get("META_GRAPH_VERSION") or VERSAO_PADRAO).strip()
-    esperado = (os.environ.get("EXPECTED_IG_USERNAME") or "previsaobsb").lstrip("@").casefold()
+    esperado = "tempobsb"
     faltando = [n for n, v in (("IG_USER_ID", user), ("IG_ACCESS_TOKEN", token)) if not v]
     if faltando:
         raise Bloqueio("Secrets ausentes: " + ", ".join(faltando))
@@ -251,6 +251,9 @@ def publicar(video: Path, legenda_txt: Path, turno: str, data: str, capa_ms: int
         print("Modo ensaio: travas aprovadas, nada enviado à Meta.")
         return {"ensaio": True, "chave": chave}
 
+    from publicador.pausa_migracao import exigir_liberacao
+
+    exigir_liberacao()
     cid = upload_resumivel(c, video, legenda, capa_ms)
     estado[chave] = {"status": "publicando", "container": cid,
                      "inicio": datetime.now(BRT).isoformat(timespec="seconds")}
@@ -307,7 +310,7 @@ def main(argv: list[str] | None = None) -> int:
             r = publicar(a.video, a.legenda, a.turno, a.data, a.capa_ms, a.publicar)
             print(json.dumps(r, ensure_ascii=False, indent=2))
             if r.get("permalink"):
-                _resumo(f"### Reel publicado em @previsaobsb\n\n- media_id: `{r['media_id']}`\n"
+                _resumo(f"### Reel publicado em @tempobsb\n\n- media_id: `{r['media_id']}`\n"
                         f"- permalink: {r['permalink']}")
     except Bloqueio as e:
         print(f"::error::{e}")

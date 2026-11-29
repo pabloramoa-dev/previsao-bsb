@@ -23,7 +23,7 @@ from estudio.amplitude import gerar_cues
 from boletim import indice_destaque, selecionar_localidades
 
 MET_URL="https://api.met.no/weatherapi/locationforecast/2.0/complete"
-MET_UA="PrevisaoBSB/1.0 (https://www.instagram.com/previsaobsb/)"
+MET_UA="PrevisaoBSB/1.0 (https://www.instagram.com/tempobsb/)"
 FUSO=ZoneInfo("America/Sao_Paulo")
 
 VOZES={"bira":("pm_alex:0.82+pm_santa:0.18",1.04,0.22),
@@ -194,14 +194,14 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
                     "tipo": "gancho", "dados": {"numero": f"{mm} mm",
                     "sub": pico["nome"].upper(), "titulo": "GRANDE VOLUME DE CHUVA"}}
     resumo="; ".join(f"{c['nome']}, {c['min']} a {c['max']} graus" for c in cidades)
-    quadro={"fala":f"Confira as cinco regiões. {resumo}.",
+    quadro={"fala":f"Confira as seis regiões. {resumo}.",
        "tipo":"resumo","dados":{"titulo":"TEMPERATURAS NO DF","cidades":cidades}}
     arr=[primeira,quadro]
     if maior_chuva["chuva_mm"] >= 2:
         arr.append({"fala":f"Maior volume previsto entre as localidades destacadas: {maior_chuva['nome']}, até {fmt_mm(maior_chuva['chuva_mm'])} milímetros de chuva.",
           "tipo":"alerta","dados":{"titulo":"ATENÇÃO À CHUVA","detalhe":f"{maior_chuva['nome']} • até {fmt_mm(maior_chuva['chuva_mm'])} mm"}})
     arr.append({"fala":engajamento_rotativo(data_previsao, quando, destaque["nome"], "bsb"),
-                "tipo":"cta","dados":{"chamada":"ACOMPANHE A PREVISÃO","sub":"@previsaobsb"}})
+                "tipo":"cta","dados":{"chamada":"ACOMPANHE A PREVISÃO","sub":"@tempobsb"}})
     return arr
 
 def palavras(text,ini,fim):
@@ -299,7 +299,7 @@ def main():
     (output.parent/"LEGENDA.txt").write_text(
         f"Previsão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
         "\n".join(f"{c['nome']}: {c['min']}° a {c['max']}°" for c in cidades)+
-        "\nManda pra quem mora no DF!\nDados: MET Norway (CC BY 4.0)\n#PrevisaoBSB #Brasilia #DF",encoding="utf-8")
+        "\nManda pra quem mora no DF!\nDados: MET Norway (CC BY 4.0)\n#TempoBSB #Brasilia #DF",encoding="utf-8")
     if args.so_html:
         print("HTML HyperFrames produzido:",HF/"index.html")
         return

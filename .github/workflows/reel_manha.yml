@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       publicar:
-        description: "Publicar no @previsaobsb? Desmarcado = só renderiza (ensaio)"
+        description: "Publicar no @tempobsb? Desmarcado = só renderiza (ensaio)"
         type: boolean
         default: false
       ignorar_trava:
@@ -192,7 +192,6 @@ jobs:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION }}
-          EXPECTED_IG_USERNAME: ${{ vars.EXPECTED_IG_USERNAME || 'previsaobsb' }}
         run: |
           pip install -q requests
           if [ -z "$IG_ACCESS_TOKEN" ]; then echo "Secrets ainda não configurados: ensaio só de render."; exit 0; fi
@@ -203,13 +202,12 @@ jobs:
         if: needs.trava.outputs.publicar == 'true' && github.event_name != 'workflow_dispatch'
         run: python -m publicador.aguardar_horario publicar --alvo "$ALVO"
 
-      - name: Publicar no @previsaobsb
+      - name: Publicar no @tempobsb
         if: needs.trava.outputs.publicar == 'true'
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION }}
-          EXPECTED_IG_USERNAME: ${{ vars.EXPECTED_IG_USERNAME || 'previsaobsb' }}
         run: |
           pip install -q requests
           python -m publicador.instagram_bsb publicar --video output/REEL_BSB.mp4 \

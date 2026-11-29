@@ -7,7 +7,7 @@ from boletim import INICIO_RODIZIO, REGIOES, indice_destaque, selecionar_localid
 class RodizioBSB(unittest.TestCase):
     def test_catalogo_completo_e_sem_duplicacao(self):
         nomes = [n for locais in REGIOES.values() for n, _, _ in locais]
-        self.assertEqual(len(REGIOES), 5)
+        self.assertEqual(len(REGIOES), 6)
         self.assertEqual(len(nomes), 35)
         self.assertEqual(len(set(nomes)), 35)
 
@@ -27,7 +27,7 @@ class RodizioBSB(unittest.TestCase):
             dia = INICIO_RODIZIO + timedelta(days=d)
             for turno in ("manha", "noite"):
                 escolhidas = selecionar_localidades(dia, turno)
-                self.assertEqual(len(escolhidas), 5)
+                self.assertEqual(len(escolhidas), 6)
                 for setor, (nome, _, _) in escolhidas:
                     self.assertNotEqual(nome, anteriores.get(setor))
                     anteriores[setor] = nome
@@ -41,7 +41,7 @@ class RodizioBSB(unittest.TestCase):
         indices = [indice_destaque(dia + timedelta(days=i // 2),
                                    "manha" if i % 2 == 0 else "noite")
                    for i in range(6)]
-        self.assertEqual(indices, [0, 1, 2, 3, 4, 0])
+        self.assertEqual(indices, [0, 1, 2, 3, 4, 5])
 
 
 if __name__ == "__main__":

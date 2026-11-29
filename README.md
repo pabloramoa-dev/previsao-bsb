@@ -1,6 +1,6 @@
 # Previsão BSB — operação atual (10/11/2026)
 
-**Produção ativa:** Reels automáticos no @previsaobsb pelo motor HyperFrames + Kokoro (Bira e Bia).
+**Destino da automação:** Reels no @tempobsb pelo motor HyperFrames + Kokoro (Bira e Bia).
 
 | Turno | Workflow | Apresentador | Previsão | Disparo principal | Reserva (GitHub cron) | Publica |
 |---|---|---|---|---|---|---|
@@ -9,9 +9,11 @@
 
 Fluxo: MET Norway (gratuita, CC BY 4.0, crédito na legenda; quadro com umidade e vento, pois a MET não dá probabilidade nem rajadas para o Brasil) → roteiro → Kokoro → HyperFrames (`piloto_hyperframes.yml`, reutilizado) → compressão H.264 CRF 21 → QA (1080×1920, áudio, data, personagem) → upload resumível para a Meta (sem URL pública; o repo é privado) → permalink gravado em `data/publicacoes.json`.
 
-**Credenciais (só nomes):** Secrets `IG_ACCESS_TOKEN`, `IG_USER_ID`. Variables `META_GRAPH_VERSION` (v27.0), `EXPECTED_IG_USERNAME` (previsaobsb), `BSB_AUTO_PUBLISH` (chave geral: diferente de `true` = nada automático publica). App da Meta: "Previsao BSB bot" (BM01, login unificado).
+**Credenciais (só nomes):** Secrets `IG_ACCESS_TOKEN`, `IG_USER_ID`. Variables `META_GRAPH_VERSION` (v27.0), `BSB_AUTO_PUBLISH` (chave geral: diferente de `true` = nada automático publica). App da Meta: "Previsao BSB bot" (BM01, login unificado).
 
-**Travas do publicador (`publicador/instagram_bsb.py`):** conta devolvida pela Meta tem de ser @previsaobsb com o mesmo ID; um Reel por turno; legenda repetida bloqueia; Reel com menos de 2 h no perfil bloqueia.
+**Travas do publicador (`publicador/instagram_bsb.py`):** conta devolvida pela Meta tem de ser @tempobsb com o mesmo ID; um Reel por turno; legenda repetida bloqueia; Reel com menos de 2 h no perfil bloqueia.
+
+**Migração para @tempobsb.** Atualize os secrets `IG_USER_ID` e `IG_ACCESS_TOKEN` para a nova conta e execute `verificar_instagram.yml`. A primeira checagem bem-sucedida da conta pela Meta registra a conexão no GitHub. Durante as 96 horas seguintes, a publicação fica bloqueada nos Reels regulares, na recuperação manual, nos plantões (Reels e Stories) e no radar. Sem registro da conexão, a publicação permanece bloqueada. Novas verificações da mesma conta mantêm a data original. Deixe `BSB_AUTO_PUBLISH=true` para que os Reels agendados sejam retomados após a pausa.
 
 **Outros workflows:** `verificar_instagram.yml` (confere token/conta toda segunda, sem publicar) · `publicar_artefato.yml` (recuperação: publica o MP4 de uma execução anterior sem renderizar de novo). Ensaios manuais (sem publicar) gravam quadros de revisão no branch `qa`.
 
@@ -23,10 +25,10 @@ Fluxo: MET Norway (gratuita, CC BY 4.0, crédito na legenda; quadro com umidade 
 ## Rodízio de todas as regiões administrativas — 11/11/2026
 
 Brasília e o Distrito Federal têm 35 regiões administrativas (RAs), não 35 municípios.
-O catálogo do boletim.py agora inclui todas elas, em cinco grupos editoriais:
-Centro, Norte, Oeste, Sul e Leste.
+O catálogo do boletim.py agora inclui todas elas, em seis grupos editoriais:
+Centro, Norte, Oeste, Sul, Sudoeste e Leste.
 
-- Cada Reel mostra cinco RAs, uma de cada grupo, e altera os nomes a cada turno.
+- Cada Reel mostra seis RAs, uma de cada grupo, e altera os nomes a cada turno.
 - O rodízio usa data de **publicação** e turno (Bira às 6h, Bia às 18h),
   não a data da previsão; isso evita repetir os mesmos nomes na noite
   anterior e na manhã seguinte.
@@ -49,7 +51,7 @@ Referência: https://www.gdfsaude.df.gov.br/web/guest
 - Bira às 6h: `pm_alex:0.82+pm_santa:0.18`; Bia às 18h: `pf_dora:0.85+af_heart:0.15`.
 - Render pelo HyperFrames 0.8.96, GSAP 3.15.0 e TTS Kokoro, com sincronismo labial por amplitude; código-base original do RJ.
 - Novo cenário ilustrado com Congresso Nacional, Esplanada e Catedral.
-- Coleta real Open-Meteo de cinco regiões e rodízio de localidades, sem dados fabricados.
+- Coleta real Open-Meteo de seis regiões e rodízio de localidades, sem dados fabricados.
 - Reel 1080 x 1920, áudio, cena animada, legendas e entrega em artifact MP4.
 - No workflow, selecione `bira` para **hoje**, `bia` para **amanhã**. Nenhum piloto publica.
 - **O workflow antigo `reels_instagram.yml` está integralmente desativado**; não ativar sem substituir por um publicador validado.
@@ -62,7 +64,7 @@ GitHub Actions → **Piloto HyperFrames BSB — Bira e Bia** → Run workflow �
 
 ---
 
-# Previsão BSB — @previsaobsb
+# Previsão BSB — @tempobsb
 
 Pipeline independente para **Reels automáticos sobre Brasília e as regiões administrativas do Distrito Federal**.
 
@@ -75,7 +77,7 @@ GitHub Actions usa UTC (09h07 e 21h07). O agendamento do GitHub pode atrasar alg
 
 ## Fluxo
 
-1. `boletim.py`: consulta Open-Meteo com cinco áreas editoriais (Centro, Norte, Oeste, Sul e Leste), rodízio de localidades e números reais.
+1. `boletim.py`: consulta Open-Meteo com seis áreas editoriais (Centro, Norte, Oeste, Sul, Sudoeste e Leste), rodízio de localidades e números reais.
 2. `render_reel.py`: cria quadros verticais 1080 × 1920, narração em português com espeak-ng e codificação H.264/AAC.
 3. GitHub Actions: valida vídeo, salva MP4 e legenda como artefatos por três dias.
 4. `publicar_reel.py`: utiliza o **upload resumível oficial da Meta**, aguarda o processamento do container, publica o Reel e recebe o permalink.
@@ -85,7 +87,7 @@ GitHub Actions usa UTC (09h07 e 21h07). O agendamento do GitHub pode atrasar alg
 
 ## Configuração de conta profissional Instagram
 
-No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**. Adicione exclusivamente as credenciais do @previsaobsb:
+No repositório, abra **Settings → Secrets and variables → Actions → New repository secret**. Adicione exclusivamente as credenciais do @tempobsb:
 
 - `INSTAGRAM_ACCESS_TOKEN`: token válido, com permissões para publicação no Instagram.
 - `INSTAGRAM_USER_ID`: ID numérico da conta profissional do Instagram, não o nome de usuário.
@@ -104,7 +106,7 @@ Para publicar um vídeo de teste, habilite `publicar` em uma execução manual a
 
 - Abra **Actions** e veja o último trabalho e os logs de cada etapa.
 - Confira a presença de `publicados.json` após uma publicação confirmada.
-- Compare o permalink registrado com o Reel visível em @previsaobsb.
+- Compare o permalink registrado com o Reel visível em @tempobsb.
 - Caso um job falhe após publicar mas antes de salvar o histórico, verifique a conta antes de tentar novamente para não duplicar o Reel.
 
 ## Executar localmente

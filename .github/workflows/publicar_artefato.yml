@@ -3,7 +3,7 @@ name: Publicar Reel já renderizado (recuperação)
 # Recuperação de falha: publica o MP4 de uma execução anterior do
 # reel_manha/reel_noite (artifact PILOTO-HYPERFRAMES-BSB-<run_id>) sem
 # renderizar de novo. Só manual. As mesmas travas do publicador valem:
-# conta == @previsaobsb, um Reel por turno, legenda repetida bloqueia.
+# conta == @tempobsb, um Reel por turno, legenda repetida bloqueia.
 
 on:
   workflow_dispatch:
@@ -61,12 +61,11 @@ jobs:
           if p.get('personagem') != esperado: sys.exit(f"personagem {p.get('personagem')} não é do turno {os.environ['TURNO']}")
           open(os.environ['GITHUB_OUTPUT'], 'a').write(f'data={hoje}\n')
           PY
-      - name: Publicar (ou ensaiar) no @previsaobsb
+      - name: Publicar (ou ensaiar) no @tempobsb
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION }}
-          EXPECTED_IG_USERNAME: ${{ vars.EXPECTED_IG_USERNAME || 'previsaobsb' }}
         run: |
           pip install -q requests
           FLAG=""; [ "${{ inputs.publicar }}" = "true" ] && FLAG="--publicar"

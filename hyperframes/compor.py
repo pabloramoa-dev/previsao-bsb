@@ -1,14 +1,14 @@
 # -*- coding: utf-8 -*-
 """
 compor.py — transforma o pacote.json (roteiro + tempos + boca + palavras) no
-index.html do HyperFrames do @previsaobsb.
+index.html do HyperFrames do @tempobsb.
 
 Tudo aqui é determinístico: nada de Math.random, Date.now ou rede. As posições
 "aleatórias" (nuvens, gotas, janelas dos prédios) saem de um gerador com semente
 fixa em Python e entram no HTML já como números.
 
 Camadas (de trás pra frente):
-  1. CENAS (.scene)  — abertura -> número(s) -> quadro das cinco regiões ->
+  1. CENAS (.scene)  — abertura -> número(s) -> quadro das seis regiões ->
                        alerta -> frase -> cta, com glitch / whip-pan / flash
   2. OVERLAY FIXO    — HUD de telejornal, Bira ou Bia (SVG animado) atrás da
                        bancada, ticker, lower third, legenda karaokê e o card
@@ -353,13 +353,13 @@ FAB = {"abertura": cena_abertura, "numero": cena_numero, "quadro": cena_quadro,
 def ticker(p):
     itens = " &#9679; ".join(
         f'{esc(c["nome"].upper())} <b>{round(c["min"])}°/{round(c["max"])}°</b>' for c in p["cidades"])
-    itens += " &#9679; @PREVISAOBSB"
+    itens += " &#9679; @TEMPOBSB"
     return (f'<div class="tk-faixa"><div class="tk-rot">BSB</div><div class="tk-janela">'
             f'<div id="tk-trilho">{itens} &#9679; {itens}</div></div></div>')
 
 
 def legenda_html(p):
-    """Páginas de até 4 palavras por batida. O quadro das cinco regiões já
+    """Páginas de até 4 palavras por batida. O quadro das seis regiões já
     mostra tudo que é falado nele, então ali a legenda sai de cena."""
     paginas = []
     for bi, b in enumerate(p["batidas"]):
@@ -642,7 +642,7 @@ html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: {NAVY
         shake(car, tCar + 0.28, 3);
       }}
     }}
-    // 4) QUADRO — split-flap (Solari) das cinco regiões + destaque da falada
+    // 4) QUADRO — split-flap (Solari) das seis regiões + destaque da falada
     if (c.tipo === "quadro") {{
       tl.fromTo(q(id, ".qd-topo"), {{ scale: 0.6, opacity: 0 }}, {{ scale: 1, opacity: 1, duration: 0.4, ease: "back.out(2.2)" }}, c.ini + 0.05);
       tl.fromTo(q(id, ".qd-painel"), {{ y: 120, opacity: 0 }}, {{ y: 0, opacity: 1, duration: 0.5, ease: "power3.out" }}, c.ini + 0.15);
