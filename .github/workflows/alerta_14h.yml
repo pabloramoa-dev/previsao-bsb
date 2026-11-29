@@ -19,7 +19,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: previsao-bsb-publicacao
+  group: alerta-preventivo-bsb
   cancel-in-progress: false
 jobs:
   monitorar:
