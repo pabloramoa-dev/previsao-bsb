@@ -278,6 +278,7 @@ def main():
     ap.add_argument("--day-offset",choices=[0,1],type=int,default=0)
     ap.add_argument("--out",default="output/REEL_BSB.mp4")
     ap.add_argument("--so-html",action="store_true")
+    ap.add_argument("--alerta",action="store_true",help="Plantão sem exigir dados de temperatura")
     args=ap.parse_args()
     if APRESENTADOR.get("bia", {}).get("nome") != "BIA":
         raise RuntimeError("O nome visual da apresentadora deve ser somente BIA")
@@ -326,12 +327,15 @@ def main():
                       "ini":beat["ini"],"batidas":[i]})
         if i:cuts.append(max(.1,beat["ini"]-.18))
     data_ext=f"{DIAS[hoje.weekday()]}, {hoje.day} DE {MESES[hoje.month]}"
-    clima=max(cidades,key=lambda x:x["chuva_mm"])
-    nuvens = [c["nuvens"] for c in cidades if isinstance(c.get("nuvens"), (int,float))]
-    ceu = "chuva" if clima["chuva_mm"] >= 2 else ("nublado" if not nuvens or sum(nuvens)/len(nuvens) >= 60 else "sol")
+    if args.alerta:
+        ceu = "nublado"
+    else:
+        clima=max(cidades,key=lambda x:x["chuva_mm"])
+        nuvens = [c["nuvens"] for c in cidades if isinstance(c.get("nuvens"), (int,float))]
+        ceu = "chuva" if clima["chuva_mm"] >= 2 else ("nublado" if not nuvens or sum(nuvens)/len(nuvens) >= 60 else "sol")
     pacote={"dur":dur,"personagem":args.personagem,"formato":"amanha_no_rio" if args.day_offset else "rio_antes_de_sair",
         "data":str(hoje),"data_ext":data_ext,"data_previsao":str(dia),"hora":"18:00" if args.day_offset else "06:00",
-        "ceu":ceu,"cidades":cidades,"batidas":beats,"cenas":cenas,"cortes":cuts,
+        "ceu":ceu,"alerta":args.alerta,"cidades":cidades,"batidas":beats,"cenas":cenas,"cortes":cuts,
         "rodizio":{"data_publicacao":str(hoje),"turno":turno,
                   "localidade_abertura":beats[0]["dados"].get("local") or cidades[abertura]["nome"],
                   "localidades":[c["nome"] for c in cidades]},
@@ -340,7 +344,8 @@ def main():
         "dicas_praticas":["Previsão por região administrativa","Fonte: MET Norway (CC BY 4.0)"]}
     (work/"pacote.json").write_text(json.dumps(pacote,ensure_ascii=False,indent=2),encoding="utf-8")
     (HF/"index.html").write_text(compor(pacote),encoding="utf-8")
-    (output.parent/"LEGENDA.txt").write_text(
+    if not args.alerta:
+        (output.parent/"LEGENDA.txt").write_text(
         f"Previsão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
         "\n".join(f"{c['nome']}: {c['min']}° a {c['max']}°" for c in cidades)+
         "\nManda pra quem mora no DF!\nDados: MET Norway (CC BY 4.0)\n#TempoBSB #Brasilia #DF",encoding="utf-8")
