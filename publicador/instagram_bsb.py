@@ -276,6 +276,15 @@ def publicar(video: Path, legenda_txt: Path, turno: str, data: str, capa_ms: int
                      "permalink": info.get("permalink"), "timestamp": info.get("timestamp"),
                      "conta": conta["username"],
                      "publicado_em": datetime.now(BRT).isoformat(timespec="seconds")}
+    try:
+        pacote = json.loads((video.parent / "work_bsb" / "pacote.json").read_text(encoding="utf-8"))
+        if pacote.get("data") == data and pacote.get("personagem") == ("bira" if turno == "manha" else "bia"):
+            b = pacote["batidas"][0]
+            estado[chave]["retencao"] = {"versao": "gancho_factual_v2", "gancho": b.get("fala"),
+                "tema": b.get("dados", {}).get("tema") or ("chuva" if "chuva" in b.get("fala", "").lower() else "nao_classificado"),
+                "duracao_s": pacote.get("dur"), "turno": turno}
+    except (OSError, ValueError, TypeError, KeyError, IndexError):
+        pass
     gravar_estado(estado)
     return estado[chave]
 
