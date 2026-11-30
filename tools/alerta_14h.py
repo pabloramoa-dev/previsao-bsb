@@ -25,12 +25,18 @@ def normal(s):
                    if not unicodedata.combining(c)).upper().strip()
 
 def fetch(url, params=None):
-    r=requests.get(url,params=params,timeout=(10,35),
-                   headers={"User-Agent":"PrevisaoTempoBrasil/2.0 (avisos meteorologicos publicos)"})
-    r.raise_for_status()
-    if r.url.split("/")[2] != url.split("/")[2]:
-        raise RuntimeError("Redirecionamento para domínio inesperado")
-    return r
+    import time
+    for tentativa in range(3):
+        try:
+            r=requests.get(url,params=params,timeout=(20,45),
+                           headers={"User-Agent":"PrevisaoTempoBrasil/2.0 (avisos meteorologicos publicos)"})
+            r.raise_for_status()
+            if r.url.split("/")[2] != url.split("/")[2]:
+                raise RuntimeError("Redirecionamento para domínio inesperado")
+            return r
+        except (requests.Timeout,requests.ConnectionError):
+            if tentativa==2: raise
+            time.sleep(2*(tentativa+1))
 
 def ler_cap(content, agora):
     root=ET.fromstring(content)
