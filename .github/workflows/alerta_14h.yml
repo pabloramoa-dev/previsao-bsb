@@ -1,16 +1,19 @@
-name: Alerta severo diário — 11h00 BRT
+name: Alerta severo diário — 7h, 11h e 19h BRT
 on:
   schedule:
-    - cron: '0 14 * * *'
+    - cron: '0 10,14,22 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
-        description: "Somente verificar; não publicar"
+        description: "Verificar e renderizar sem publicar"
         type: boolean
         default: true
   push:
     paths:
       - 'tools/alerta_14h.py'
+      - 'boletim.py'
+      - 'estudio/gerar_hf_bsb.py'
+      - 'hyperframes/compor.py'
       - 'tools/alerta_14h_roteiro.py'
       - 'tools/render_alerta_14h.py'
       - 'tools/publicar_alerta_14h.py'
@@ -35,18 +38,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Verificar data do disparo extraordinario
-        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alertas-hoje-20-11-2026]')
-        run: |
-          test "$(TZ=America/Sao_Paulo date +%F)" = "2026-11-20" || {
-            echo "::error::Disparo excepcional autorizado somente em 20/11/2026"
-            exit 1
-          }
       - name: Instalar requests
         run: pip install requests
       - name: Testar limiares e sintaxe
         run: |
-          python -m compileall -q tools
+          python -m compileall -q tools estudio hyperframes boletim.py
           python -m unittest discover -s tests -p test_alerta_14h.py -v
       - name: Consulta oficial INMET, Defesa Civil e ICON/GFS
         id: consulta
@@ -61,7 +57,7 @@ jobs:
           if p.exists():
               r=json.loads(p.read_text())
               with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
-                  print('## Alerta 11h —',r['local'],file=f)
+                  print('## Plantão BSB —',r['local'],file=f)
                   print('Publicar:',r['publicar'],file=f)
                   print('Origem:',r['modo'],file=f)
                   print('Evento:',r['eventos'][:1],file=f)
@@ -70,15 +66,15 @@ jobs:
       - name: Sem risco validado
         if: steps.consulta.outputs.publicar != 'true'
         run: |
-          echo 'Nenhuma publicação: sem alerta validado, ou fonte INMET indisponível.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Nenhuma publicação: sem alerta validado ou dados insuficientes. Consulte o relatório das fontes.' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/setup-node@v4
-        if: steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[teste-render-alerta]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alertas-hoje-20-11-2026]')))
+        if: steps.consulta.outputs.publicar == 'true'
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: video/package-lock.json
       - name: Dependências do estúdio BSB
-        if: steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[teste-render-alerta]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alertas-hoje-20-11-2026]')))
+        if: steps.consulta.outputs.publicar == 'true'
         run: |
           sudo apt-get update -qq && sudo apt-get install -y ffmpeg espeak-ng libsndfile1 fonts-dejavu-core
           pip install "numpy>=1.26,<3" kokoro-onnx soundfile
@@ -89,7 +85,7 @@ jobs:
 
       - name: Renderizar plantão do canal
         id: render
-        if: steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[teste-render-alerta]')) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alertas-hoje-20-11-2026]')))
+        if: steps.consulta.outputs.publicar == 'true'
         run: python -m tools.render_alerta_14h
       - name: QA do vídeo
         if: steps.render.outcome == 'success'
@@ -102,20 +98,38 @@ jobs:
           assert len(v)==1 and a and (v[0]['width'],v[0]['height'])==(1080,1920),'MP4 sem vídeo/áudio vertical'
           assert 8<=float(j['format']['duration'])<=180,'Duração incorreta'
           PY
+          test -s output/alertas/CAPA.jpg
+      - name: Conferir autorização, pausa de migração e duplicidade
+        id: liberacao
+        if: steps.render.outcome == 'success' && vars.BSB_AUTO_PUBLISH == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+        run: |
+          if ! python -m publicador.pausa_migracao; then
+            echo "Publicação bloqueada pela pausa de migração." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          dia=$(TZ=America/Sao_Paulo date +%F)
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/alerta-diario-$dia" --silent 2>/dev/null; then
+            echo "Alerta diário já reservado: $dia" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "permitido=true" >> "$GITHUB_OUTPUT"
       - name: Criar Release temporário para Meta
         id: release
-        if: steps.render.outcome == 'success' && (steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alertas-hoje-20-11-2026]'))))
+        if: steps.render.outcome == 'success' && steps.liberacao.outputs.permitido == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="alerta-14h-$GITHUB_RUN_ID"
-          gh release create "$tag" output/alertas/ALERTA.mp4 --target "$GITHUB_SHA" --title "$tag" --notes "Plantão meteorológico"
+          gh release create "$tag" output/alertas/ALERTA.mp4 output/alertas/CAPA.jpg --target "$GITHUB_SHA" --title "$tag" --notes "Plantão meteorológico"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "url=https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/ALERTA.mp4" >> "$GITHUB_OUTPUT"
 
       - name: Publicar Reels e Stories
         id: publicar
-        if: steps.render.outcome == 'success' && (steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alertas-hoje-20-11-2026]'))))
+        if: steps.render.outcome == 'success' && steps.liberacao.outputs.permitido == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
@@ -136,12 +150,9 @@ jobs:
             fi
             exit 1
           fi
-          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            test "$(TZ=America/Sao_Paulo date +%F)" = "2026-11-20" || exit 1
-          fi
-          python -m tools.publicar_alerta_14h --video-url "${{ steps.release.outputs.url }}"
+          python -m tools.publicar_alerta_14h --video-url "${{ steps.release.outputs.url }}" --capa-url "https://github.com/$GITHUB_REPOSITORY/releases/download/${{ steps.release.outputs.tag }}/CAPA.jpg"
       - name: Persistir recibos de cada mídia
-        if: always() && steps.render.outcome == 'success' && (steps.consulta.outputs.publicar == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publicar-alertas-hoje-20-11-2026]'))))
+        if: always() && steps.liberacao.outputs.permitido == 'true'
         run: |
           if [[ ! -f data/alertas_14h_publicados.json ]]; then exit 0; fi
           git config user.name 'github-actions[bot]'
