@@ -46,7 +46,7 @@ jobs:
           python -m unittest discover -s tests -p test_alerta_14h.py -v
       - name: Consulta oficial INMET, Defesa Civil e ICON/GFS
         id: consulta
-        run: python -m tools.alerta_14h
+        run: python -m tools.alerta_14h || (sleep 30 && python -m tools.alerta_14h)
       - name: Resumo com fonte e risco
         if: always()
         run: |
