@@ -327,7 +327,8 @@ def main():
         if i:cuts.append(max(.1,beat["ini"]-.18))
     data_ext=f"{DIAS[hoje.weekday()]}, {hoje.day} DE {MESES[hoje.month]}"
     clima=max(cidades,key=lambda x:x["chuva_mm"])
-    ceu="chuva" if clima["chuva_mm"]>=2 else ("nublado" if sum(c["nuvens"] for c in cidades)/len(cidades)>=60 else "sol")
+    nuvens = [c["nuvens"] for c in cidades if isinstance(c.get("nuvens"), (int,float))]
+    ceu = "chuva" if clima["chuva_mm"] >= 2 else ("nublado" if not nuvens or sum(nuvens)/len(nuvens) >= 60 else "sol")
     pacote={"dur":dur,"personagem":args.personagem,"formato":"amanha_no_rio" if args.day_offset else "rio_antes_de_sair",
         "data":str(hoje),"data_ext":data_ext,"data_previsao":str(dia),"hora":"18:00" if args.day_offset else "06:00",
         "ceu":ceu,"cidades":cidades,"batidas":beats,"cenas":cenas,"cortes":cuts,
