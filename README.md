@@ -141,14 +141,13 @@ O projeto original analisado é `pabloramoa-dev/previsao-rj`, particularmente:
 **Próxima implementação:** portar o gerador, as dependências e os assets do RJ; substituir a geografia, paisagem, rótulos e identidade do Rio por Brasília/DF; alimentar seis ou mais regiões administrativas a partir da Open-Meteo, com leitura diária e rodízio; preservar exatamente as vozes e personagens originais; renderizar vídeo piloto em artefato; executar testes técnicos e revisão visual; só então restaurar a publicação na Meta. Sem fallback silencioso para slides estáticos ou espeak-ng.
 
 
-## Plantão diário de tempo severo — 14h de Brasília
+## Plantão diário de tempo severo — 7h, 11h e 19h de Brasília
 
-Workflow: `.github/workflows/alerta_14h.yml`. A consulta é agendada diariamente para 17:00 UTC (14:00 BRT), com testes e checagem de 10 localidades reais do canal. Não confunda a hora do disparo com a hora prevista para a tempestade.
+Workflow: `.github/workflows/alerta_14h.yml` (nome histórico). Agendamentos UTC 10h, 14h e 22h; não alteram os Reels normais das 6h e 18h. O monitor consulta 35 regiões administrativas do catálogo do boletim e um ponto de referência de Brasília.
 
-Fontes: INMET (aviso CAP válido com emissor oficial, status, município/UF, validade e URL verificados), consulta contextual à Defesa Civil, ICON Seamless e GFS Seamless via Open-Meteo. O monitor compara os dois modelos em janelas de 24 horas, bloqueia dados incompletos e trata aviso oficial não confirmado pelos dois modelos como **aviso do INMET**, jamais como concordância numérica.
+Fontes: avisos CAP vigentes e pertinentes do INMET e da Defesa Civil (IDAP), além de ICON Seamless e GFS Seamless via Open-Meteo. Um aviso oficial válido de qualquer uma das duas fontes basta para validar o plantão, inclusive se os modelos ou a outra fonte estiverem indisponíveis. Sem aviso oficial, a previsão de risco numérico depende da concordância dos modelos e das demais travas do monitor.
 
-Limites do plantão: precipitação de 20 mm/h, 30 mm/3h, 50 mm/24h; rajadas de 60 km/h ou mais; temporal WMO 95/96/99; granizo somente WMO 96/99 ou aviso oficial. O risco **não é ocorrência certa**. Com fonte INMET indisponível ou consulta vencida, não há publicação.
+Limiares dos modelos: chuva de 20 mm/h, 30 mm/3h, 50 mm/24h; rajadas de 60 km/h ou mais; tempestade WMO 95/96/99; granizo WMO 96/99. Tornado, inundação, alagamento, enxurrada e deslizamento exigem evidência oficial pertinente; não inferir a ocorrência desses fenômenos a partir de chuva ou vento. A narração informa localidades confirmadas, fonte, validade, severidade quando disponível e orientações. Não inventar bairros nem dados meteorológicos.
 
-Se houver risco corroborado, ou aviso oficial válido para a área consultada, o workflow pode renderizar um Reel com o estúdio e as vozes originais do próprio canal e encaminhar Reel e Story à Meta, com recibos separados para não duplicar. Sem risco ou com validação incompleta, não publica. Para verificar manualmente sem postar, use **Run workflow** com `dry_run=true` (padrão); `dry_run=false` autoriza o mesmo fluxo de publicação, somente quando a validação tiver aprovado o alerta. Alterações no GitHub fazem apenas consulta e não publicam.
+Estúdio HyperFrames/Kokoro do canal, alerta visual, ticker de leitura limitada, capa específica extraída da abertura e MP4 vertical com áudio. `workflow_dispatch` com `dry_run=true` e pushes verificam e podem renderizar, mas não publicam. Publicações agendadas ou manuais exigem `BSB_AUTO_PUBLISH=true`, conta correta e fim da pausa obrigatória de 96 horas. Uma reserva diária evita publicação duplicada. Reels e Stories têm recibos independentes. Evidências, capa e vídeo ficam em artefato por três dias.
 
-Relatórios, recibos e MP4 de cada execução ficam no artifact da execução por 3 dias. O histórico de publicações confirmadas fica em `data/alertas_14h_publicados.json`.
