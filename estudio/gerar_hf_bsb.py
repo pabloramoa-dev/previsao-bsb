@@ -59,11 +59,15 @@ def coletar(dia, data_publicacao, turno):
         if not -10<=a<=50 or not -10<=b<=50:
             raise ValueError("Temperatura inconsistente para "+nome)
         chuva=sum(h["next_1_hours"]["details"].get("precipitation_amount",0) for h in horas)
-        umid=max(d.get("relative_humidity",0) for d in det)
+        umidades = [d.get("relative_humidity") for d in det]
+        validas = [u for u in umidades if isinstance(u, (int, float)) and not isinstance(u, bool) and 0 <= u <= 100]
+        umid = max(validas) if validas else None
+        umid_min = min(validas) if len(validas) == len(det) else None
         vento=max(d.get("wind_speed",0) for d in det)*3.6
         nuvens=sum(d.get("cloud_area_fraction",0) for d in det)/len(det)
         resultado.append({"nome":nome,"regiao":regiao,"min":round(a),
-            "max":round(b),"chuva_mm":round(chuva,1),"umidade":round(umid),
+            "max":round(b),"chuva_mm":round(chuva,1),"umidade":round(umid) if umid is not None else None,
+            "umidade_min":round(umid_min) if umid_min is not None else None,
             "vento_kmh":round(vento),"nuvens":round(nuvens),"horas":len(horas)})
     return resultado
 
