@@ -6,8 +6,9 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
+from boletim import REGIOES
 
-CONFIG = {"uf":"DF","label":"Distrito Federal","handle":"@tempobsb","municipio":"Brasília","defesa_civil":"https://www.ssp.df.gov.br/","cidades":[["Brasília",-15.7801,-47.9292],["Taguatinga",-15.834,-48.055],["Ceilândia",-15.819,-48.108],["Gama",-16.013,-48.062],["Planaltina",-15.62,-47.65],["Sobradinho",-15.652,-47.789],["Samambaia",-15.871,-48.089],["Santa Maria",-16.003,-47.985],["Brazlândia",-15.673,-48.2],["Paranoá",-15.776,-47.779]]}
+CONFIG = {"uf":"DF","label":"Distrito Federal","handle":"@tempobsb","municipio":"Brasília","defesa_civil":"https://www.ssp.df.gov.br/","cidades":[("Brasília",-15.7801,-47.9292)] + [ra for grupo in REGIOES.values() for ra in grupo]}
 TZ = ZoneInfo("America/Sao_Paulo")
 INMET = "https://apiprevmet3.inmet.gov.br/avisos/ativos"
 IDAP = "https://idapfile.mdr.gov.br/idap/api/rss/cap"
@@ -17,7 +18,7 @@ HOURLY = ("precipitation", "wind_gusts_10m", "weather_code", "temperature_2m")
 NS = {"c":"urn:oasis:names:tc:emergency:cap:1.2"}
 PRIORIDADE = {"tornado":8, "deslizamento":7, "inundacao":6, "alagamento":6, "enxurrada":6, "ciclone":5, "granizo":4, "temporal":3, "chuva":2, "vento":1}
 TIPOS = {"TEMPESTADE":"temporal", "CHUVAS INTENSAS":"chuva",
-         "ACUMULADO DE CHUVA":"chuva", "VENDAVAL":"vento", "GRANIZO":"granizo", "CICLONE":"ciclone", "CICLONE EXTRATROPICAL":"ciclone", "CICLONE SUBTROPICAL":"ciclone", "CICLONE TROPICAL":"ciclone"}
+         "ACUMULADO DE CHUVA":"chuva", "VENDAVAL":"vento", "GRANIZO":"granizo", "CICLONE":"ciclone", "CICLONE EXTRATROPICAL":"ciclone", "CICLONE SUBTROPICAL":"ciclone", "CICLONE TROPICAL":"ciclone", "TORNADO":"tornado", "ALAGAMENTO":"alagamento", "INUNDAÇÃO":"inundacao", "INUNDACAO":"inundacao", "ENXURRADA":"enxurrada", "DESLIZAMENTO":"deslizamento"}
 
 def normal(s):
     return "".join(c for c in unicodedata.normalize("NFD", s)
@@ -119,6 +120,17 @@ def ler_idap(content, agora, municipios):
                 for parte in re.split(r"[;\n]",desc):
                     for nome in municipios.values():
                         if re.search(r"(?<!\w)"+re.escape(normal(nome))+r"\s*[-/,()]\s*(?:DF|DISTRITO FEDERAL)\b",normal(parte)):
+                            locais.add(nome)
+            # O DF tem uma única referência municipal no IBGE. Não transformar
+            # um aviso geral em aviso específico para todas as RAs.
+            for area in info.findall("c:area",NS):
+                desc=normal(area.findtext("c:areaDesc","",NS))
+                if desc in ("DF","DISTRITO FEDERAL","BRASILIA","BRASILIA - DF"):
+                    locais.add("Distrito Federal" if desc in ("DF","DISTRITO FEDERAL") else "Brasília")
+                if locais or re.search(r"\b(?:DF|DISTRITO FEDERAL)\b",desc):
+                    for nome, _, _ in CONFIG["cidades"]:
+                        if nome == "Brasília": continue
+                        if re.search(r"(?<!\w)"+re.escape(normal(nome))+r"(?!\w)",desc):
                             locais.add(nome)
             if not locais: continue
             saida.append({"id":"idap:"+f("identifier"),"fonte":"Defesa Civil","url":"https://idap.mdr.gov.br/",
