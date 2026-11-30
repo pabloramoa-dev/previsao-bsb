@@ -8,8 +8,8 @@ TZ=ZoneInfo("America/Sao_Paulo")
 
 class Alertas14h(unittest.TestCase):
     def test_cobertura_regional(self):
-        self.assertEqual(len(CONFIG["cidades"]),10)
-        self.assertEqual(len({r[0] for r in CONFIG["cidades"]}),10)
+        self.assertEqual(len(CONFIG["cidades"]),36)
+        self.assertEqual(len({r[0] for r in CONFIG["cidades"]}),36)
 
     def test_chuva_e_rajadas(self):
         t=datetime(2026,11,20,15,tzinfo=TZ)
@@ -104,5 +104,23 @@ class Alertas14h(unittest.TestCase):
                 self.assertNotIn("nu-dig", html)
                 self.assertNotIn("data-alvo", html)
                 self.assertNotIn("0!", html)
+
+    def test_defesa_civil_independente_sem_modelos(self):
+        from unittest.mock import patch
+        from tools.alerta_14h import verificar
+        agora = datetime(2026, 11, 29, 11, tzinfo=TZ)
+        aviso = {"id": "idap:teste", "fonte": "Defesa Civil", "tipo": "alagamento",
+                 "evento": "Alagamento", "severidade": "Severe", "cidades": ["Ceilândia"],
+                 "inicio": agora.isoformat(), "fim": (agora+timedelta(hours=4)).isoformat()}
+        fonte = {"fontes": {"inmet": {"status": "indisponivel", "dados": []},
+                            "defesa_civil": {"status": "ok", "dados": [aviso]}}, "completa": True}
+        with patch("tools.alerta_14h.fontes", return_value=fonte), \
+             patch("tools.alerta_14h._verificar_modelos", side_effect=ValueError("indisponível")):
+            rel = verificar(agora)
+        self.assertTrue(rel["publicar"])
+        self.assertEqual(rel["modo"], "aviso_oficial_defesa_civil")
+        self.assertEqual(rel["eventos"][0]["local"], "Ceilândia")
+        self.assertEqual(rel["temperaturas_reais"], {})
+        validar(rel, agora)
 
 if __name__=="__main__": unittest.main()
