@@ -4,7 +4,7 @@ from pathlib import Path
 from tools.alerta_14h import validar, TZ
 
 ROTULOS = {"granizo":"possibilidade de granizo", "temporal":"risco de temporal",
-           "chuva":"chuva intensa", "vento":"ventos fortes", "ciclone":"risco associado a ciclone"}
+           "chuva":"chuva intensa", "vento":"ventos fortes", "ciclone":"risco associado a ciclone", "tornado":"risco de tornado", "alagamento":"risco de alagamento", "inundacao":"risco de inundação", "enxurrada":"risco de enxurrada", "deslizamento":"risco de deslizamento"}
 
 def montar(rel):
     validar(rel)
@@ -16,12 +16,12 @@ def montar(rel):
     local=e["local"]
     tipo=ROTULOS[e["tipo"]]
     oficiais=rel.get("avisos_oficiais_correspondentes") or []
-    if rel["modo"]=="aviso_oficial_inmet":
+    if rel["modo"] in ("aviso_oficial_inmet","aviso_oficial_defesa_civil"):
         aviso=next((a for a in oficiais if a["id"]==e.get("aviso_id")),None)
         if aviso is None: raise ValueError("Aviso oficial não corresponde ao relatório")
         nivel={"Moderate":"amarelo", "Severe":"laranja", "Extreme":"vermelho"}.get(
             aviso.get("severidade"),"meteorológico")
-        abertura=(f"Atenção, {rel['local']}! O INMET mantém alerta {nivel} de "
+        abertura=(f"Atenção, {rel['local']}! {aviso['fonte']} mantém alerta {nivel} de "
                   f"{aviso['evento'].lower()} válido até {fim:%Hh%M} de {fim:%d/%m}.")
         detalhe=(("O aviso oficial menciona um ciclone. Consulte a trajetória e as orientações do órgão emissor. "
                   "A intensidade dos efeitos varia conforme a região.") if e["tipo"]=="ciclone" else
@@ -33,7 +33,9 @@ def montar(rel):
             raise ValueError("Aviso sem localidades confirmadas")
         exemplos = ", ".join(cidades[:4])
         detalhe = f"Áreas sob aviso: {exemplos}" + (f", entre outros {len(cidades)-4} municípios." if len(cidades)>4 else ".") + " " + detalhe
-        atrib="Fonte: aviso oficial do INMET."
+        if aviso["fonte"] != "INMET":
+            detalhe = f"Áreas sob aviso: {exemplos}. " + (aviso.get("descricao") or "Acompanhe o aviso oficial.")[:450]
+        atrib=f"Fonte: aviso oficial de {aviso['fonte']}."
     else:
         abertura=(f"Atenção, {rel['local']}! Dois modelos indicam {tipo} "
                   f"{quando}, com início previsto por volta das {inicio:%Hh}. "
@@ -47,9 +49,9 @@ def montar(rel):
             detalhe="ICON e GFS concordam com essa possibilidade, mas ela não é certeza de ocorrência."
         atrib="Fontes: ICON e GFS via Open-Meteo."
     oficial=""
-    if oficiais and rel["modo"]!="aviso_oficial_inmet":
+    if oficiais and rel["modo"] not in ("aviso_oficial_inmet","aviso_oficial_defesa_civil"):
         a=oficiais[0]
-        oficial=f" O INMET também possui aviso de {a['evento'].lower()} para " + ", ".join(a.get("cidades", [])[:4]) + ". "
+        oficial=f" {a['fonte']} também possui aviso de {a['evento'].lower()} para " + ", ".join(a.get("cidades", [])[:4]) + ". "
     orientacao=("É uma previsão de risco, não certeza. Evite ficar debaixo de árvores "
                 "durante rajadas e acompanhe os canais da Defesa Civil.")
     encerrar=f"Compartilhe com quem mora em {rel['local']}."
@@ -61,7 +63,7 @@ def montar(rel):
              "\nDefesa Civil: 199 | Bombeiros: 193 "
              "\n"+rel["canal"]+" #AlertaDoTempo #Tempestade")
     if oficiais:
-        a = aviso if rel["modo"] == "aviso_oficial_inmet" else oficiais[0]
+        a = aviso if rel["modo"] in ("aviso_oficial_inmet","aviso_oficial_defesa_civil") else oficiais[0]
         lista = ", ".join(a.get("cidades") or [])
         url = a.get("url") or "https://avisos.inmet.gov.br/"
         bloco = "\n\nMunicípios sob aviso: " + lista + "\nLista oficial: " + url
