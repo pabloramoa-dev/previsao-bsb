@@ -10,11 +10,12 @@ import requests
 CONFIG = {"uf":"DF","label":"Distrito Federal","handle":"@tempobsb","municipio":"Brasília","defesa_civil":"https://www.ssp.df.gov.br/","cidades":[["Brasília",-15.7801,-47.9292],["Taguatinga",-15.834,-48.055],["Ceilândia",-15.819,-48.108],["Gama",-16.013,-48.062],["Planaltina",-15.62,-47.65],["Sobradinho",-15.652,-47.789],["Samambaia",-15.871,-48.089],["Santa Maria",-16.003,-47.985],["Brazlândia",-15.673,-48.2],["Paranoá",-15.776,-47.779]]}
 TZ = ZoneInfo("America/Sao_Paulo")
 INMET = "https://apiprevmet3.inmet.gov.br/avisos/ativos"
+IDAP = "https://idapfile.mdr.gov.br/idap/api/rss/cap"
 FORECAST = "https://api.open-meteo.com/v1/forecast"
 MODELOS = ("icon_seamless", "gfs_seamless")
 HOURLY = ("precipitation", "wind_gusts_10m", "weather_code", "temperature_2m")
 NS = {"c":"urn:oasis:names:tc:emergency:cap:1.2"}
-PRIORIDADE = {"ciclone":5, "granizo":4, "temporal":3, "chuva":2, "vento":1}
+PRIORIDADE = {"tornado":8, "deslizamento":7, "inundacao":6, "alagamento":6, "enxurrada":6, "ciclone":5, "granizo":4, "temporal":3, "chuva":2, "vento":1}
 TIPOS = {"TEMPESTADE":"temporal", "CHUVAS INTENSAS":"chuva",
          "ACUMULADO DE CHUVA":"chuva", "VENDAVAL":"vento", "GRANIZO":"granizo", "CICLONE":"ciclone", "CICLONE EXTRATROPICAL":"ciclone", "CICLONE SUBTROPICAL":"ciclone", "CICLONE TROPICAL":"ciclone"}
 
@@ -69,6 +70,69 @@ def ler_cap(content, agora):
                        "descricao":v("description"),"instrucoes":v("instruction")})
     return avisos
 
+def ler_idap(content, agora, municipios):
+    """CAP oficial IDAP; só aceita localidades do DF identificadas por IBGE ou área textual explícita."""
+    raiz=ET.fromstring(content)
+    alertas=[raiz] if raiz.tag == "{"+NS["c"]+"}alert" else raiz.findall(".//c:alert",NS)
+    if not alertas and raiz.tag.split("}")[-1] not in ("feed","rss"):
+        raise ValueError("Resposta IDAP não reconhecida")
+    saida=[]
+    cancelados=set()
+    for a in alertas:
+        def f(k): return a.findtext("c:"+k,"",NS)
+        if f("status")=="Actual" and f("msgType") in ("Cancel","Update"):
+            cancelados.update(x.split(",")[1] for x in f("references").split() if len(x.split(","))==3)
+    for a in alertas:
+        def f(k): return a.findtext("c:"+k,"",NS)
+        if f("status")!="Actual" or f("msgType") not in ("Alert","Update") or f("scope")!="Public":
+            continue
+        if not f("identifier") or f("identifier") in cancelados or not f("sender"): continue
+        try: sent=datetime.fromisoformat(f("sent"))
+        except ValueError: continue
+        if sent.tzinfo is None or sent>agora+timedelta(minutes=5): continue
+        for info in a.findall("c:info",NS):
+            def v(k): return info.findtext("c:"+k,"",NS)
+            if v("language") and not v("language").lower().startswith("pt"): continue
+            evento=normal(v("event"))
+            if not evento or re.search(r"\b(TESTE|SIMULADO|DEMONSTRACAO|EXERCICIO)\b",evento+" "+normal(v("headline"))): continue
+            tipos=(("TORNADO","tornado"),("DESLIZAMENTO","deslizamento"),("MOVIMENTO DE MASSA","deslizamento"),
+                   ("ENXURRADA","enxurrada"),("INUNDAC","inundacao"),("TRANSBORDAMENTO","inundacao"),
+                   ("ALAGAMENTO","alagamento"),("CICLONE","ciclone"),("GRANIZO","granizo"),
+                   ("TEMPESTADE","temporal"),("TEMPORAL","temporal"),("CHUVA","chuva"),
+                   ("VENDAVAL","vento"),("VENTO","vento"))
+            tipo=next((t for k,t in tipos if k in evento),None)
+            if not tipo: continue
+            try:
+                inicio=datetime.fromisoformat(v("onset") or v("effective") or f("sent"))
+                fim=datetime.fromisoformat(v("expires"))
+            except ValueError: continue
+            if not inicio.tzinfo or not fim.tzinfo or fim<=agora or inicio>=fim or inicio>agora+timedelta(hours=24): continue
+            locais=set()
+            for area in info.findall("c:area",NS):
+                desc=area.findtext("c:areaDesc","",NS).strip()
+                for geo in area.findall("c:geocode",NS):
+                    chave=normal(geo.findtext("c:valueName","",NS))
+                    cod=geo.findtext("c:value","",NS).strip()
+                    if ("IBGE" in chave or "MUNICIP" in chave) and cod in municipios:
+                        locais.add(municipios[cod])
+                # Sem código, só aceitar municípios explicitamente acompanhados de DF/Distrito Federal.
+                for parte in re.split(r"[;\n]",desc):
+                    for nome in municipios.values():
+                        if re.search(r"(?<!\w)"+re.escape(normal(nome))+r"\s*[-/,()]\s*(?:DF|DISTRITO FEDERAL)\b",normal(parte)):
+                            locais.add(nome)
+            if not locais: continue
+            saida.append({"id":"idap:"+f("identifier"),"fonte":"Defesa Civil","url":"https://idap.mdr.gov.br/",
+                "tipo":tipo,"evento":v("event"),"severidade":v("severity"),
+                "cidades":sorted(locais,key=normal),"inicio":inicio.isoformat(),"fim":fim.isoformat(),
+                "emitido_em":sent.isoformat(),"descricao":v("description"),"instrucoes":v("instruction")})
+    return saida
+
+def avisos_disponiveis(oficial):
+    return [a for fonte in oficial["fontes"].values() if fonte.get("status","ok")=="ok" for a in fonte.get("dados",[])]
+
+def modo_aviso(a):
+    return "aviso_oficial_defesa_civil" if a.get("fonte")=="Defesa Civil" else "aviso_oficial_inmet"
+
 def fontes(agora):
     out={}
     try:
@@ -90,16 +154,14 @@ def fontes(agora):
         out["inmet"]={"status":"ok","url":INMET,"dados":list(uniq.values())}
     except Exception as exc:
         out["inmet"]={"status":"indisponivel","url":INMET,"erro":str(exc)[:200],"dados":[]}
-    # Painel estadual é fonte complementar, NÃO um CAP estruturado.
     try:
-        r=fetch(CONFIG["defesa_civil"])
-        out["defesa_civil"]={"status":"ok","url":CONFIG["defesa_civil"],
-                            "observacao":"Fonte contextual, não comprova temporal"}
+        dados=ler_idap(fetch(IDAP).content,agora,{"5300108":"Brasília"})
+        out["defesa_civil"]={"status":"ok","url":IDAP,"dados":dados}
     except Exception as exc:
-        out["defesa_civil"]={"status":"indisponivel","url":CONFIG["defesa_civil"],
-                            "erro":str(exc)[:200]}
-    return {"fontes":out,"completa":out["inmet"]["status"]=="ok",
-            "observacao":"CAP do INMET obrigatorio; portal da Defesa Civil contextual e nao bloqueante."}
+        out["defesa_civil"]={"status":"indisponivel","url":IDAP,"erro":str(exc)[:200],"dados":[]}
+    return {"fontes":out,"completa":any(f["status"]=="ok" for f in out.values()),
+            "observacao":"CAP oficial vigente de Defesa Civil ou INMET valida o risco independentemente."}
+
 
 def por_hora(payload,agora):
     h=payload["hourly"]
@@ -140,7 +202,7 @@ def sinais(linhas):
     return ev
 
 def aviso_oficial_prioritario(avisos, agora):
-    """Escolhe somente CAP vigente do INMET para cidades atendidas pelo canal."""
+    """Escolhe CAP vigente de fonte oficial para cidades atendidas pelo canal."""
     candidatos = [
         a for a in avisos
         if a.get("tipo") in PRIORIDADE and a.get("cidades")
@@ -158,6 +220,22 @@ def aviso_oficial_prioritario(avisos, agora):
 def verificar(agora=None):
     agora=agora or datetime.now(TZ)
     oficial=fontes(agora)
+    try:
+        return _verificar_modelos(agora, oficial)
+    except (requests.RequestException, ValueError, RuntimeError, KeyError, TypeError) as exc:
+        aviso = aviso_oficial_prioritario(avisos_disponiveis(oficial), agora)
+        if not aviso or not oficial["completa"]:
+            raise
+        print("Modelos indisponíveis; CAP oficial vigente confirma risco:", type(exc).__name__)
+        return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
+                "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
+                "modelos":[],"url_modelos":FORECAST,"eventos":[{"tipo":aviso["tipo"],
+                "local":aviso["cidades"][0],"inicio":aviso["inicio"],"fim":aviso["fim"],
+                "aviso_id":aviso["id"]}],"modo":modo_aviso(aviso),"publicar":True,
+                "temperaturas_reais":{},"avisos_oficiais_correspondentes":[aviso],
+                "oficiais":oficial,"cidades_consultadas":0}
+
+def _verificar_modelos(agora, oficial):
     respostas=[]
     for model in MODELOS:
         params={"latitude":",".join(str(c[1]) for c in CONFIG["cidades"]),
@@ -189,7 +267,7 @@ def verificar(agora=None):
                                     valor=min(e["valor"],f["valor"]),evidencias=[e,f]))
     eventos.sort(key=lambda x:(-PRIORIDADE[x["tipo"]],-x["valor"],x["inicio"]))
     modo="dois_modelos"
-    avisos=oficial["fontes"]["inmet"]["dados"]
+    avisos=avisos_disponiveis(oficial)
     correspondentes=[a for a in avisos if any(e["local"] in a["cidades"] and e["tipo"]==a["tipo"]
                   and max(e["inicio"],a["inicio"]) < min(e["fim"],a["fim"])
                   for e in eventos)]
@@ -202,11 +280,11 @@ def verificar(agora=None):
             "inicio": aviso["inicio"], "fim": aviso["fim"],
             "aviso_id": aviso["id"]})
         correspondentes = [aviso] + [a for a in correspondentes if a["id"] != aviso["id"]]
-        modo = "aviso_oficial_inmet"
+        modo = modo_aviso(aviso)
     return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
             "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
             "modelos":list(MODELOS),"url_modelos":FORECAST,"eventos":eventos,
-            "modo":modo,"publicar":bool(eventos) and oficial["completa"],
+            "modo":modo,"publicar":bool(eventos) and (bool(aviso) or oficial["fontes"]["inmet"]["status"]=="ok"),
             "temperaturas_reais":base_temperaturas,
             "avisos_oficiais_correspondentes":correspondentes,
             "oficiais":oficial,"cidades_consultadas":len(CONFIG["cidades"])}
