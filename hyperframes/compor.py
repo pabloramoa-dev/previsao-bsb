@@ -431,8 +431,12 @@ FAB = {"abertura": cena_abertura, "numero": cena_numero, "quadro": cena_quadro,
 
 # ------------------------------------------------------------ overlay ---
 def ticker(p):
-    itens = " &#9679; ".join(
-        f'{esc(c["nome"].upper())} <b>{round(c["min"])}°/{round(c["max"])}°</b>' for c in p["cidades"])
+    if p.get("alerta"):
+        itens = " &#9679; ".join(
+            f'{esc(c["nome"].upper())} — {esc(c.get("risco","ÁREA SOB AVISO"))}' for c in p["cidades"])
+    else:
+        itens = " &#9679; ".join(
+            f'{esc(c["nome"].upper())} <b>{round(c["min"])}°/{round(c["max"])}°</b>' for c in p["cidades"])
     itens += " &#9679; @TEMPOBSB"
     return (f'<div class="tk-faixa"><div class="tk-rot">BSB</div><div class="tk-janela">'
             f'<div id="tk-trilho">{itens} &#9679; {itens}</div></div></div>')
@@ -613,8 +617,8 @@ html, body {{ width: 1080px; height: 1920px; overflow: hidden; background: {NAVY
  <div id="palco">{cenas_html}</div>
 
  <div id="hud" class="clip" data-start="0" data-duration="{dur}" data-track-index="2">
-  <div class="hud-vivo"><span class="hud-ponto" id="hud-ponto"></span>PREVISÃO</div>
-  <div class="hud-nome">PREVISÃO BSB · {esc(data_curta)}</div>
+  <div class="hud-vivo"><span class="hud-ponto" id="hud-ponto"></span>{ "ALERTA" if p.get("alerta") else "PREVISÃO" }</div>
+  <div class="hud-nome">{ "ALERTA BSB" if p.get("alerta") else "PREVISÃO BSB" } · {esc(data_curta)}</div>
   <div class="hud-rel">{esc(p["hora"])}</div>
  </div>
 
