@@ -14,7 +14,7 @@ def main():
         t=rel["temperaturas_reais"][nome]
     cidades=[{"nome":nome,"regiao":"Distrito Federal",
               "min":t["min"],"max":t["max"],"chuva_mm":t["chuva_mm"],
-              "umidade":0,"vento_kmh":0,"nuvens":80,"horas":24}]
+              "umidade":None,"vento_kmh":None,"nuvens":t.get("nuvens"),"horas":None}]
     beats=batidas(rel)
     # O gerador do DF aceita gancho/resumo/alerta/cta; adapta fala sem cartão
     # para aviso (sem atribuir milímetros ou vento inexistentes).
@@ -26,7 +26,7 @@ def main():
     hf.indice_destaque=lambda *args: 0
     hf.batidas=lambda *args: beats
     compositor=hf.compor
-    hf.compor=lambda p: compositor(dict(p,hora="14:00",ceu="tempestade"))
+    hf.compor=lambda p: compositor(dict(p,hora="11:00",ceu="tempestade" if any("temporal" in b["fala"].lower() for b in beats) else ("chuva" if any("chuva" in b["fala"].lower() for b in beats) else "nublado")))
     sys.argv=["estudio/gerar_hf_bsb.py","--personagem","bia",
               "--day-offset","0","--out","output/alertas/ALERTA.mp4"]
     hf.main()
