@@ -332,7 +332,7 @@ def main():
         "data":str(hoje),"data_ext":data_ext,"data_previsao":str(dia),"hora":"18:00" if args.day_offset else "06:00",
         "ceu":ceu,"cidades":cidades,"batidas":beats,"cenas":cenas,"cortes":cuts,
         "rodizio":{"data_publicacao":str(hoje),"turno":turno,
-                  "localidade_abertura":cidades[abertura]["nome"],
+                  "localidade_abertura":beats[0]["dados"].get("local") or cidades[abertura]["nome"],
                   "localidades":[c["nome"] for c in cidades]},
         "transicoes":["whip-pan"]*len(cuts),"palavras":all_words,
         "boca":[[q["start"],q["value"]] for q in cues],"direcao":[],
@@ -356,7 +356,9 @@ def main():
     run("ffprobe","-v","error","-show_entries","stream=codec_name,width,height",
         "-of","default=noprint_wrappers=1",output)
     if output.stat().st_size < 100000:raise RuntimeError("MP4 pequeno demais")
-    run("ffmpeg","-y","-v","error","-ss","2","-i",output,
+    primeira_fim = cuts[0] if cuts else dur
+    capa_s = min(0.55, max(0.1, primeira_fim * 0.45))
+    run("ffmpeg","-y","-v","error","-ss",str(capa_s),"-i",output,
         "-frames:v","1",output.with_name("CAPA.jpg"))
     print("MP4 HyperFrames pronto:",output)
 
