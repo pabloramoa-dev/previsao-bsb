@@ -16,6 +16,7 @@ def main():
     m=parser.add_mutually_exclusive_group(required=True)
     m.add_argument("--video-url")
     m.add_argument("--video-file")
+    parser.add_argument("--capa-url")
     parser.add_argument("--consulta",default="output/alertas/consulta.json")
     parser.add_argument("--legenda",default="output/alertas/LEGENDA.txt")
     args=parser.parse_args()
@@ -36,6 +37,11 @@ def main():
         if u.scheme!="https" or u.netloc!="github.com" or not u.path.startswith(
             "/"+os.environ["GITHUB_REPOSITORY"]+"/releases/download/"):
             raise ValueError("URL deve ser release temporário do próprio canal")
+    if args.capa_url:
+        u=urlparse(args.capa_url)
+        if u.scheme!="https" or u.netloc!="github.com" or not u.path.startswith(
+            "/"+os.environ["GITHUB_REPOSITORY"]+"/releases/download/"):
+            raise ValueError("Capa deve estar em release temporário do próprio canal")
     if args.video_file:
         f=Path(args.video_file)
         if not f.is_file() or f.stat().st_size<100000: raise ValueError("MP4 ausente ou pequeno")
@@ -66,7 +72,9 @@ def main():
         key=tipo+"_container"
         if not rec.get(key):
             pedido={"media_type":tipo}
-            if tipo=="REELS": pedido.update(caption=caption,share_to_feed="true")
+            if tipo=="REELS":
+                pedido.update(caption=caption,share_to_feed="true")
+                if args.capa_url: pedido["cover_url"]=args.capa_url
             if args.video_url: pedido["video_url"]=args.video_url
             else: pedido["upload_type"]="resumable"
             container=str(post(uid+"/media",pedido)["id"])
