@@ -20,27 +20,25 @@ def montar(rel):
         aviso=next((a for a in oficiais if a["id"]==e.get("aviso_id")),None)
         if aviso is None: raise ValueError("Aviso oficial não corresponde ao relatório")
         nivel={"Moderate":"amarelo", "Severe":"laranja", "Extreme":"vermelho"}.get(
-            aviso.get("severidade"),"meteorológico")
-        abertura=(f"Atenção, {rel['local']}! {aviso['fonte']} mantém alerta {nivel} de "
-                  f"{aviso['evento'].lower()} válido até {fim:%Hh%M} de {fim:%d/%m}.")
-        detalhe=(("O aviso oficial menciona um ciclone. Consulte a trajetória e as orientações do órgão emissor. "
-                  "A intensidade dos efeitos varia conforme a região.") if e["tipo"]=="ciclone" else
-                 ("O aviso indica risco potencial de chuva forte, rajadas de vento e, "
-                  "dependendo da área, possibilidade de granizo. "
-                  "Isso não significa que a tempestade ocorrerá em todas as cidades."))
+            aviso.get("severidade"),"sem grau de severidade informado")
         cidades = aviso.get("cidades") or []
         if not cidades:
             raise ValueError("Aviso sem localidades confirmadas")
-        exemplos = ", ".join(cidades[:4])
-        detalhe = f"Áreas sob aviso: {exemplos}" + (f", entre outros {len(cidades)-4} municípios." if len(cidades)>4 else ".") + " " + detalhe
-        if aviso["fonte"] != "INMET":
-            detalhe = f"Áreas sob aviso: {exemplos}. " + (aviso.get("descricao") or "Acompanhe o aviso oficial.")[:450]
+        exemplos = ", ".join(cidades[:6])
+        fim_local=fim.astimezone(TZ)
+        abertura=(f"Atenção, {exemplos}! {aviso['fonte']} emitiu aviso {nivel} de "
+                  f"{aviso['evento'].lower()}, válido até {fim_local.hour} horas e "
+                  f"{fim_local.minute} minutos do dia {fim_local.day} do {fim_local.month}.")
+        detalhe = "Áreas sob aviso: " + exemplos + (f", e outras {len(cidades)-6} localidades, na lista oficial." if len(cidades)>6 else ".")
+        detalhe += " " + (aviso.get("descricao") or "Acompanhe o comunicado oficial.")[:350]
+        if len(cidades)==1 and cidades[0] in ("Brasília","Distrito Federal"):
+            detalhe += " O aviso não especifica regiões administrativas ou bairros."
         atrib=f"Fonte: aviso oficial de {aviso['fonte']}."
     else:
         abertura=(f"Atenção, {rel['local']}! Dois modelos indicam {tipo} "
                   f"{quando}, com início previsto por volta das {inicio:%Hh}. "
                   f"Destaque para {local}.")
-        unidade=e["unidade"]
+        unidade=e["unidade"].replace("mm", "milímetros").replace("1h", "uma hora").replace("3h", "três horas").replace("24h", "vinte e quatro horas")
         if e["tipo"]=="vento":
             detalhe=f"Os dois modelos apontam rajadas de pelo menos {e['valor']:g} quilômetros por hora."
         elif e["tipo"]=="chuva":
@@ -52,8 +50,17 @@ def montar(rel):
     if oficiais and rel["modo"] not in ("aviso_oficial_inmet","aviso_oficial_defesa_civil"):
         a=oficiais[0]
         oficial=f" {a['fonte']} também possui aviso de {a['evento'].lower()} para " + ", ".join(a.get("cidades", [])[:4]) + ". "
-    orientacao=("É uma previsão de risco, não certeza. Evite ficar debaixo de árvores "
-                "durante rajadas e acompanhe os canais da Defesa Civil.")
+    orientacoes={
+        "alagamento":"Não atravesse ruas alagadas, nem a pé nem de carro.",
+        "inundacao":"Afaste-se de rios e áreas inundáveis. Não atravesse água corrente.",
+        "enxurrada":"Afaste-se de córregos e vias com água corrente.",
+        "deslizamento":"Afaste-se de encostas com sinais de instabilidade.",
+        "tornado":"Procure abrigo em local interno resistente, longe de janelas.",
+        "granizo":"Procure abrigo coberto e evite permanecer ao ar livre.",
+        "vento":"Evite árvores, postes e estruturas frágeis.",
+    }
+    orientacao=orientacoes.get(e["tipo"],"Procure abrigo seguro e evite áreas alagadas.")
+    orientacao += " Acompanhe a Defesa Civil. Emergências: 199 ou 193."
     encerrar=f"Compartilhe com quem mora em {rel['local']}."
     textos=[abertura,detalhe+oficial,orientacao,encerrar]
     cabecalho=f"PLANTÃO DO TEMPO — {rel['local'].upper()} | {rel['data']}"
@@ -66,9 +73,9 @@ def montar(rel):
         a = aviso if rel["modo"] in ("aviso_oficial_inmet","aviso_oficial_defesa_civil") else oficiais[0]
         lista = ", ".join(a.get("cidades") or [])
         url = a.get("url") or "https://avisos.inmet.gov.br/"
-        bloco = "\n\nMunicípios sob aviso: " + lista + "\nLista oficial: " + url
+        bloco = "\n\nLocalidades sob aviso: " + lista + "\nLista oficial: " + url
         if len(legenda + bloco) > 2200:
-            bloco = "\n\nConsulte a lista completa de municípios no aviso oficial: " + url
+            bloco = "\n\nConsulte a lista completa de localidades no aviso oficial: " + url
         legenda += bloco
     return textos, legenda
 
