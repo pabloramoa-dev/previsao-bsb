@@ -26,17 +26,27 @@ def normal(s):
 
 def fetch(url, params=None):
     import time
+    from urllib.parse import urlparse
     for tentativa in range(3):
         try:
-            r=requests.get(url,params=params,timeout=(20,45),
-                           headers={"User-Agent":"PrevisaoTempoBrasil/2.0 (avisos meteorologicos publicos)"})
+            r = requests.get(url, params=params, timeout=(10, 25),
+                             headers={"User-Agent":"PrevisaoTempoBrasil/2.0 (avisos meteorologicos publicos)"})
             r.raise_for_status()
-            if r.url.split("/")[2] != url.split("/")[2]:
+            if urlparse(r.url).hostname != urlparse(url).hostname:
                 raise RuntimeError("Redirecionamento para domínio inesperado")
             return r
-        except (requests.Timeout,requests.ConnectionError):
-            if tentativa==2: raise
-            time.sleep(2*(tentativa+1))
+        except requests.RequestException as exc:
+            resposta = getattr(exc, "response", None)
+            status = resposta.status_code if resposta is not None else None
+            transitorio = isinstance(exc, (requests.Timeout, requests.ConnectionError)) or status in (408, 429, 500, 502, 503, 504)
+            if not transitorio or tentativa == 2:
+                raise
+            espera = 2 ** (tentativa + 1)
+            if status == 429:
+                try: espera = max(espera, min(30, int(resposta.headers.get("Retry-After", "0"))))
+                except ValueError: pass
+            time.sleep(espera)
+
 
 def ler_cap(content, agora):
     root=ET.fromstring(content)
@@ -248,20 +258,40 @@ def verificar(agora=None):
                 "local":a["cidades"][0],"inicio":a["inicio"],"fim":a["fim"],"aviso_id":a["id"]} for a in avisos],
                 "modo":modo_aviso(aviso),"publicar":True,"temperaturas_reais":{},
                 "avisos_oficiais_correspondentes":avisos,"oficiais":oficial,"cidades_consultadas":0}
-    return _verificar_modelos(agora,oficial)
+    try:
+        return _verificar_modelos(agora,oficial)
+    except (requests.RequestException, ValueError, RuntimeError, KeyError) as exc:
+        # A indisponibilidade de modelo não é ausência de risco; preserve o diagnóstico
+        # das fontes oficiais e não invente dados nem publique um falso alerta.
+        print("::warning::Consulta numérica inconclusiva: " + type(exc).__name__)
+        return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
+                "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
+                "modelos":[],"url_modelos":FORECAST,"eventos":[],
+                "modo":"consulta_inconclusiva","publicar":False,"temperaturas_reais":{},
+                "avisos_oficiais_correspondentes":[],"oficiais":oficial,
+                "cidades_consultadas":0,"erro_modelos":type(exc).__name__}
+
 
 def _verificar_modelos(agora, oficial):
-    respostas=[]
-    for model in MODELOS:
-        params={"latitude":",".join(str(c[1]) for c in CONFIG["cidades"]),
-                "longitude":",".join(str(c[2]) for c in CONFIG["cidades"]),
+    def consultar_lote(model, cidades):
+        params={"latitude":",".join(str(v[1]) for v in cidades),
+                "longitude":",".join(str(v[2]) for v in cidades),
                 "hourly":",".join(HOURLY),"models":model,
                 "timezone":"America/Sao_Paulo","forecast_days":3,
                 "wind_speed_unit":"kmh","precipitation_unit":"mm"}
         j=fetch(FORECAST,params).json()
-        if not isinstance(j,list) or len(j)!=len(CONFIG["cidades"]):
+        if isinstance(j,dict) and len(cidades)==1: j=[j]
+        if not isinstance(j,list) or len(j)!=len(cidades):
             raise ValueError("Cobertura regional incompleta em "+model)
-        respostas.append(j)
+        return j
+    respostas=[]
+    cidades=CONFIG["cidades"]
+    for model in MODELOS:
+        # Lotes pequenos reduzem carga e evitam rejeição de consultas longas.
+        dados=[]
+        for i in range(0,len(cidades),8):
+            dados.extend(consultar_lote(model,cidades[i:i+8]))
+        respostas.append(dados)
     eventos=[]
     base_temperaturas={}
     for i,(nome,lat,lon) in enumerate(CONFIG["cidades"]):
