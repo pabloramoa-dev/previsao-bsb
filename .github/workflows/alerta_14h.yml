@@ -2,6 +2,8 @@ name: Alerta severo diário — 7h, 11h e 19h BRT
 on:
   schedule:
     - cron: '0 10,14,22 * * *'
+    # Checagem antecipada para a edição das 10h BRT, fora do pico da hora.
+    - cron: '46 12 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
