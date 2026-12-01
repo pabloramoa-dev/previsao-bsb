@@ -123,4 +123,29 @@ class Alertas14h(unittest.TestCase):
         self.assertEqual(rel["temperaturas_reais"], {})
         validar(rel, agora)
 
+
+    def test_modelo_indisponivel_preserva_diagnostico_sem_publicar(self):
+        from unittest.mock import patch
+        import requests
+        from tools.alerta_14h import verificar
+        agora=datetime(2026,12,1,12,tzinfo=TZ)
+        fontes={"fontes":{"inmet":{"status":"ok","dados":[]},"defesa_civil":{"status":"ok","dados":[]}},"completa":True}
+        with patch("tools.alerta_14h.fontes",return_value=fontes), patch("tools.alerta_14h._verificar_modelos",side_effect=requests.ConnectionError("simulado")):
+            rel=verificar(agora)
+        self.assertFalse(rel["publicar"])
+        self.assertEqual(rel["modo"],"consulta_inconclusiva")
+        self.assertEqual(rel["oficiais"],fontes)
+        self.assertEqual(rel["eventos"],[])
+
+    def test_fetch_repite_http_503(self):
+        from unittest.mock import patch, Mock
+        import requests
+        from tools.alerta_14h import fetch
+        falha=Mock(status_code=503)
+        falha.raise_for_status.side_effect=requests.HTTPError("503",response=falha)
+        ok=Mock(url="https://api.open-meteo.com/v1/forecast")
+        with patch("tools.alerta_14h.requests.get",side_effect=[falha,ok]) as get, patch("time.sleep"):
+            self.assertIs(fetch(ok.url),ok)
+        self.assertEqual(get.call_count,2)
+
 if __name__=="__main__": unittest.main()
