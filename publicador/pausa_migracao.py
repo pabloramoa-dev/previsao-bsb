@@ -1,4 +1,4 @@
-"""Bloqueia a publicação nas primeiras 96 horas da conta @tempobsb."""
+"""Conexão verificada obrigatória; pausa encerrada pelo titular em 02/12/2026."""
 
 import argparse
 import hashlib
@@ -36,7 +36,7 @@ def registrar_conexao():
         check=True,
     )
     subprocess.run(["git", "push", "origin", f"refs/tags/{tag}"], check=True)
-    print(f"Conexão confirmada em {instante}. Publicação suspensa por 96 horas.")
+    print(f"Conexão confirmada em {instante}. Publicação liberada após verificação da conta.")
 
 
 def exigir_liberacao():
@@ -50,7 +50,7 @@ def exigir_liberacao():
     conexao = datetime.fromisoformat(texto)
     if conexao.tzinfo is None:
         raise RuntimeError("Horário da conexão sem fuso")
-    liberacao = conexao + timedelta(days=4)
+    liberacao = conexao + timedelta(days=0)
     if datetime.now(timezone.utc) < liberacao:
         raise RuntimeError(f"Publicação suspensa até {liberacao.isoformat()}")
 
