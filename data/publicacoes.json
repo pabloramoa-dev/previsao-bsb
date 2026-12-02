@@ -230,5 +230,20 @@
     "timestamp": "2026-11-29T09:00:32+0000",
     "conta": "previsaobsb",
     "publicado_em": "2026-11-29T06:00:39-03:00"
+  },
+  "2026-12-02:manha": {
+    "status": "publicado",
+    "media_id": "18207816418391375",
+    "permalink": "https://www.instagram.com/reel/DgcsLfBM-u-/",
+    "timestamp": "2026-12-02T13:44:26+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-02T10:44:31-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "SIA: temperatura máxima prevista de 30 graus hoje.",
+      "tema": "temperatura",
+      "duracao_s": 18.61,
+      "turno": "manha"
+    }
   }
 }
