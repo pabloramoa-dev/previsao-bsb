@@ -245,5 +245,20 @@
       "duracao_s": 18.61,
       "turno": "manha"
     }
+  },
+  "2026-12-02:noite": {
+    "status": "publicado",
+    "media_id": "18001288071013782",
+    "permalink": "https://www.instagram.com/reel/DgdeFIQpU13/",
+    "timestamp": "2026-12-02T21:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-02T18:00:42-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Para amanhã, Arapoanga: máxima de 31 graus.",
+      "tema": "temperatura",
+      "duracao_s": 26.42,
+      "turno": "noite"
+    }
   }
 }
