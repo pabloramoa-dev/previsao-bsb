@@ -8,18 +8,22 @@ class RodizioBSB(unittest.TestCase):
     def test_catalogo_completo_e_sem_duplicacao(self):
         nomes = [n for locais in REGIOES.values() for n, _, _ in locais]
         self.assertEqual(len(REGIOES), 6)
-        self.assertEqual(len(nomes), 35)
-        self.assertEqual(len(set(nomes)), 35)
+        self.assertEqual(len(nomes), 37)
+        self.assertEqual(len(set(nomes)), 37)
+        self.assertIn("26 de Setembro", nomes)
+        self.assertIn("Ponte Alta", nomes)
 
     def test_todas_aparecem_em_cinco_dias(self):
-        vistas = {s: set() for s in REGIOES}
-        for dia_offset in range(5):
-            dia = INICIO_RODIZIO + timedelta(days=dia_offset)
-            for turno in ("manha", "noite"):
-                for setor, (nome, _, _) in selecionar_localidades(dia, turno):
-                    vistas[setor].add(nome)
-        for setor, locais in REGIOES.items():
-            self.assertEqual(vistas[setor], {n for n, _, _ in locais})
+        for inicio in range(40):
+            with self.subTest(inicio=inicio):
+                vistas = {s: set() for s in REGIOES}
+                for dia_offset in range(inicio, inicio + 5):
+                    dia = INICIO_RODIZIO + timedelta(days=dia_offset)
+                    for turno in ("manha", "noite"):
+                        for setor, (nome, _, _) in selecionar_localidades(dia, turno):
+                            vistas[setor].add(nome)
+                for setor, locais in REGIOES.items():
+                    self.assertEqual(vistas[setor], {n for n, _, _ in locais})
 
     def test_sem_repeticao_nos_reels_consecutivos(self):
         anteriores = {}

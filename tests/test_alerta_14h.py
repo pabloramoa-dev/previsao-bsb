@@ -8,8 +8,11 @@ TZ=ZoneInfo("America/Sao_Paulo")
 
 class Alertas14h(unittest.TestCase):
     def test_cobertura_regional(self):
-        self.assertEqual(len(CONFIG["cidades"]),36)
-        self.assertEqual(len({r[0] for r in CONFIG["cidades"]}),36)
+        self.assertEqual(len(CONFIG["cidades"]),38)
+        self.assertEqual(len({r[0] for r in CONFIG["cidades"]}),38)
+        nomes = {r[0] for r in CONFIG["cidades"]}
+        self.assertIn("26 de Setembro", nomes)
+        self.assertIn("Ponte Alta", nomes)
 
     def test_chuva_e_rajadas(self):
         t=datetime(2026,11,20,15,tzinfo=TZ)

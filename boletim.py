@@ -5,7 +5,8 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 from zoneinfo import ZoneInfo
 
-# As 35 RAs oficiais (GDF), distribuídas em seis setores editoriais.
+# As 37 RAs oficiais (GDF), distribuídas em seis setores editoriais.
+# Leis distritais 7.917 e 7.918, de 03/07/2026: Ponte Alta e 26 de Setembro.
 # Coordenadas aproximadas de núcleos urbanos: não representam toda a RA.
 # https://www.gdfsaude.df.gov.br/web/guest
 REGIOES = {
@@ -36,11 +37,13 @@ REGIOES = {
         ("Sol Nascente/Pôr do Sol", -15.82, -48.14),
         ("SCIA/Estrutural", -15.78, -47.98),
         ("Vicente Pires", -15.83, -48.01),
+        ("26 de Setembro", -15.76816, -48.02353),
     ],
     "Sul": [
         ("Gama", -16.02, -48.06),
         ("Santa Maria", -16, -47.99),
         ("Park Way", -15.91, -47.94),
+        ("Ponte Alta", -15.97442, -48.05418),
     ],
     "Sudoeste": [
         ("Samambaia", -15.88, -48.09),

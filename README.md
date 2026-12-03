@@ -22,9 +22,9 @@ Fluxo: MET Norway (gratuita, CC BY 4.0, crédito na legenda; quadro com umidade 
 ---
 
 
-## Rodízio de todas as regiões administrativas — 11/11/2026
+## Rodízio de todas as regiões administrativas — atualizado em 03/12/2026
 
-Brasília e o Distrito Federal têm 35 regiões administrativas (RAs), não 35 municípios.
+O Distrito Federal tem 37 regiões administrativas (RAs), não 37 municípios. As leis distritais 7.917 e 7.918, de 03/07/2026, criaram Ponte Alta (RA XXXVII) e 26 de Setembro (RA XXXVI), incluídas respectivamente nos grupos Sul e Oeste.
 O catálogo do boletim.py agora inclui todas elas, em seis grupos editoriais:
 Centro, Norte, Oeste, Sul, Sudoeste e Leste.
 
@@ -32,7 +32,7 @@ Centro, Norte, Oeste, Sul, Sudoeste e Leste.
 - O rodízio usa data de **publicação** e turno (Bira às 6h, Bia às 18h),
   não a data da previsão; isso evita repetir os mesmos nomes na noite
   anterior e na manhã seguinte.
-- Em até cinco dias de produção regular, as 35 localidades aparecem ao
+- Em até cinco dias de produção regular, as 37 localidades aparecem ao
   menos uma vez nos dez vídeos. A abertura também troca de região a cada Reel.
 - Reexecuções do mesmo dia/turno são determinísticas. A seleção fica
   registrada no pacote JSON entregue pelo HyperFrames.
@@ -40,7 +40,7 @@ Centro, Norte, Oeste, Sul, Sudoeste e Leste.
   aproximados de cada núcleo urbano, não a previsão uniforme da RA inteira.
 - Testes de diversidade rodam no workflow antes da renderização.
 
-Referência: https://www.gdfsaude.df.gov.br/web/guest
+Referências: https://www.gdfsaude.df.gov.br/web/guest e https://www.agenciabrasilia.df.gov.br/noticias/-/asset_publisher/HQqYoQU8Abwm/content/celina-sanciona-leis-que-criam-as-ras-da-26-de-setembro-e-de-ponte-alta
 
 ---
 
@@ -143,7 +143,7 @@ O projeto original analisado é `pabloramoa-dev/previsao-rj`, particularmente:
 
 ## Plantão diário de tempo severo — 7h, 11h e 19h de Brasília
 
-Workflow: `.github/workflows/alerta_14h.yml` (nome histórico). Agendamentos UTC 10h, 14h e 22h; não alteram os Reels normais das 6h e 18h. O monitor consulta 35 regiões administrativas do catálogo do boletim e um ponto de referência de Brasília.
+Workflow: `.github/workflows/alerta_14h.yml` (nome histórico). Agendamentos UTC 10h, 14h e 22h; não alteram os Reels normais das 6h e 18h. O monitor consulta 37 regiões administrativas do catálogo do boletim e um ponto de referência de Brasília.
 
 Fontes: avisos CAP vigentes e pertinentes do INMET e da Defesa Civil (IDAP), além de ICON Seamless e GFS Seamless via Open-Meteo. Um aviso oficial válido de qualquer uma das duas fontes basta para validar o plantão, inclusive se os modelos ou a outra fonte estiverem indisponíveis. Sem aviso oficial, a previsão de risco numérico depende da concordância dos modelos e das demais travas do monitor.
 
