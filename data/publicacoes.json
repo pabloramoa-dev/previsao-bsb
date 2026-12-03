@@ -260,5 +260,20 @@
       "duracao_s": 26.42,
       "turno": "noite"
     }
+  },
+  "2026-12-03:manha": {
+    "status": "publicado",
+    "media_id": "18224439832355089",
+    "permalink": "https://www.instagram.com/reel/DgewelXpZNq/",
+    "timestamp": "2026-12-03T09:00:31+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-03T06:00:38-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Ceilândia, até 29 graus na previsão de hoje.",
+      "tema": "temperatura",
+      "duracao_s": 25.89,
+      "turno": "manha"
+    }
   }
 }
