@@ -275,5 +275,20 @@
       "duracao_s": 25.89,
       "turno": "manha"
     }
+  },
+  "2026-12-03:noite": {
+    "status": "publicado",
+    "media_id": "17894362764460460",
+    "permalink": "https://www.instagram.com/reel/DggC4kFqIUN/",
+    "timestamp": "2026-12-03T21:00:40+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-03T18:00:45-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Ponte Alta: o dia pode chegar a 29 graus amanhã.",
+      "tema": "temperatura",
+      "duracao_s": 27.77,
+      "turno": "noite"
+    }
   }
 }
