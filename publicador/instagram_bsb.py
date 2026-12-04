@@ -12,8 +12,8 @@ Travas (nenhuma pode ser desligada por variável):
      mesmo ID numérico do secret IG_USER_ID;
   2. um turno (data + manha/noite) só publica uma vez (data/publicacoes.json);
   3. legenda idêntica já presente no perfil bloqueia;
-  4. Reel publicado no perfil há menos de 2 h bloqueia (retry após falha
-     entre publicar e gravar o histórico).
+  4. Reel recente desconhecido bloqueia por 2 h; alerta confirmado do dia
+     não bloqueia a previsão após intervalo mínimo de 15 min.
 
 Tokens nunca são impressos. Uso:
     python -m publicador.instagram_bsb verificar
@@ -161,13 +161,26 @@ def checar_duplicidade(c: dict, chave: str, legenda: str, estado: dict) -> None:
                     params={"fields": "id,caption,timestamp", "limit": "25"}).get("data", [])
     alvo = _norm(legenda)
     agora = datetime.now(timezone.utc)
+    # Somente recibos REELS confirmados pela Meta no histórico de alertas
+    # podem ser distinguidos de uma previsão recente de origem desconhecida.
+    arquivo = ROOT / "data" / "alertas_14h_publicados.json"
+    alertas = json.loads(arquivo.read_text(encoding="utf-8")) if arquivo.exists() else {}
+    dia = chave.split(":", 1)[0]
+    alerta_id = str(alertas.get(dia, {}).get("REELS") or "")
     for m in recentes:
         if _norm(m.get("caption")) == alvo:
             raise Bloqueio(f"Legenda idêntica já publicada (media {m['id']})")
+    for m in recentes:
         ts = m.get("timestamp")
         if ts:
             quando = datetime.strptime(ts, "%Y-%m-%dT%H:%M:%S%z")
-            if agora - quando < timedelta(hours=2):
+            idade = agora - quando
+            if idade < timedelta(hours=2):
+                if (alerta_id and str(m.get("id")) == alerta_id
+                        and quando.astimezone(BRT).date().isoformat() == dia
+                        and idade >= timedelta(minutes=15)):
+                    print(f"Alerta confirmado {alerta_id}: não é previsão do turno; prosseguindo.")
+                    continue
                 raise Bloqueio(f"Reel publicado há menos de 2 h (media {m['id']}); "
                                "confira o perfil antes de repetir")
 
