@@ -305,5 +305,20 @@
       "duracao_s": 25.12,
       "turno": "manha"
     }
+  },
+  "2026-12-04:noite": {
+    "status": "publicado",
+    "media_id": "18133486915745485",
+    "permalink": "https://www.instagram.com/reel/DginrGbxdzO/",
+    "timestamp": "2026-12-04T21:00:45+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-04T18:00:51-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Jardim Botânico: máxima de 28 graus amanhã.",
+      "tema": "temperatura",
+      "duracao_s": 30.5,
+      "turno": "noite"
+    }
   }
 }
