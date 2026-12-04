@@ -1,0 +1,136 @@
+name: Recuperar exclusivamente Story de 04-12-2026
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recuperar_story_2026_12_04.yml']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: previsao-bsb-publicacao
+  cancel-in-progress: false
+jobs:
+  recuperar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: ${{ vars.BSB_AUTO_PUBLISH == 'true' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - uses: actions/download-artifact@v4
+        with:
+          name: PILOTO-HYPERFRAMES-BSB-47420080248
+          run-id: 47420080248
+          github-token: ${{ github.token }}
+          path: output
+      - run: command -v ffprobe || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Consultar recibo e recuperar só Story
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION || 'v26.0' }}
+          EXPECTED_IG_USERNAME: ${{ vars.EXPECTED_IG_USERNAME }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python - <<'PY'
+          import base64, json, os, time, subprocess
+          from datetime import datetime, time as hora
+          from zoneinfo import ZoneInfo
+          from pathlib import Path
+          from urllib.parse import urlparse
+          import requests
+          now = datetime.now(ZoneInfo("America/Sao_Paulo"))
+          day = "2026-12-04"
+          if now.date().isoformat() != day or not hora(18) <= now.time() <= hora(22, 45):
+              raise SystemExit("Fora da janela da edição; nenhum envio.")
+          from publicador.instagram_bsb import cfg
+          from publicador.pausa_migracao import exigir_liberacao
+          exigir_liberacao()
+          c = cfg()
+          user, token, base = str(c["user"]), c["token"], c["base"]
+          auth = {"Authorization": "Bearer " + token}
+          def checked(r):
+              if not r.ok:
+                  try:
+                      e = r.json().get("error", {})
+                  except ValueError:
+                      e = {}
+                  print("HTTP", r.status_code, "code", e.get("code") if isinstance(e.get("code"), int) else "-", "subcode", e.get("error_subcode") if isinstance(e.get("error_subcode"), int) else "-")
+                  raise SystemExit("Requisição rejeitada. Não repetir automaticamente.")
+              return r.json()
+          def get(p, fields):
+              return checked(requests.get(base+"/"+p, headers=auth, params={"fields":fields}, timeout=30, allow_redirects=False))
+          def post(p, data):
+              return checked(requests.post(base+"/"+p, headers=auth, data=data, timeout=60, allow_redirects=False))
+          account = get(user, "id,username")
+          if str(account.get("id")) != user or str(account.get("username","")).casefold() != "tempobsb":
+              raise SystemExit("Conta divergente")
+          gh = "https://api.github.com/repos/"+os.environ["GITHUB_REPOSITORY"]+"/contents/data/story_noite/"+day+".json"
+          ga = {"Authorization":"Bearer "+os.environ["GH_TOKEN"],"Accept":"application/vnd.github+json"}
+          branch = os.environ["GITHUB_REF_NAME"]
+          receipt = checked(requests.get(gh,headers=ga,params={"ref":branch},timeout=30))
+          state = json.loads(base64.b64decode(receipt["content"]))
+          sha = receipt["sha"]
+          if state.get("status") == "published" and state.get("media_id"):
+              print("Story já confirmado:", state["media_id"])
+              raise SystemExit(0)
+          if state.get("date") != day or str(state.get("run")) != "47420080248" or state.get("recovery_attempt") or state.get("status") not in ("created","publishing"):
+              raise SystemExit("Recibo divergente, ambíguo ou recuperação já realizada; não enviar.")
+          cid = str(state.get("container",""))
+          if not cid.isdecimal():
+              raise SystemExit("Container inválido")
+          def save():
+              global sha
+              body = {"message":"Recibo recuperação Story [skip ci]","branch":branch,"sha":sha,"content":base64.b64encode(json.dumps(state).encode()).decode()}
+              sha = checked(requests.put(gh,headers=ga,json=body,timeout=30))["content"]["sha"]
+          status = get(cid,"status_code").get("status_code")
+          print("Estado consultado do container:", status)
+          if status == "PUBLISHED":
+              raise SystemExit("Container já publicado; reconciliar o media_id, sem novo envio.")
+          if status not in ("FINISHED","ERROR","EXPIRED"):
+              raise SystemExit("Estado inconclusivo; não repetir.")
+          if status in ("ERROR","EXPIRED") and state["status"] == "publishing":
+              raise SystemExit("Envio anterior ambíguo; não criar outro container.")
+          state.update(recovery_attempt=os.environ["GITHUB_RUN_ID"],previous_container=cid)
+          save()
+          if status in ("ERROR","EXPIRED"):
+              videos = list(Path("output").rglob("REEL_BSB.mp4"))
+              if len(videos) != 1:
+                  raise SystemExit("Artifact original ausente ou ambíguo.")
+              video = videos[0]
+              dur = float(subprocess.check_output(["ffprobe","-v","error","-show_entries","format=duration","-of","csv=p=0",str(video)],text=True).strip())
+              if not 3 <= dur <= 60:
+                  raise SystemExit("Duração incompatível")
+              container = post(user+"/media",{"media_type":"STORIES","upload_type":"resumable"})
+              cid = str(container["id"])
+              uri = container.get("uri","")
+              if not cid.isdecimal() or urlparse(uri).scheme != "https" or urlparse(uri).hostname != "rupload.facebook.com":
+                  raise SystemExit("Container ou destino inválido.")
+              state.update(container=cid,status="created")
+              save()
+              with video.open("rb") as stream:
+                  checked(requests.post(uri,headers={"Authorization":"OAuth "+token,"offset":"0","file_size":str(video.stat().st_size),"Content-Type":"application/octet-stream"},data=stream,timeout=180,allow_redirects=False))
+              for _ in range(30):
+                  status = get(cid,"status_code").get("status_code")
+                  if status == "FINISHED":
+                      break
+                  if status in ("ERROR","EXPIRED","PUBLISHED"):
+                      raise SystemExit("Estado terminal: "+status)
+                  time.sleep(10)
+              else:
+                  raise SystemExit("Container não ficou pronto; sem nova tentativa.")
+          state.update(status="publishing")
+          save()
+          mid = str(post(user+"/media_publish",{"creation_id":cid})["id"])
+          if not mid.isdecimal():
+              raise SystemExit("Media ID inválido")
+          state.update(status="published",media_id=mid)
+          save()
+          print("Story publicado, ID:",mid)
+          PY
