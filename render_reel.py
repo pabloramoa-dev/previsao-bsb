@@ -68,13 +68,14 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         segments = []
-        for i, row in enumerate(areas, start=1):
+        cenas = areas + ["Comente sua cidade · Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."]
+        for i, row in enumerate(cenas, start=1):
             region, sentence = row.split(" · ", 1)
             image = tmp / f"{i:02d}.png"
             audio = tmp / f"{i:02d}.wav"
             video = tmp / f"{i:02d}.mp4"
             spoken = normalizar_horario_para_voz(sentence.replace("°C", " graus").replace("mm", " milímetros").replace("%", " por cento"))
-            slide(image, region, sentence, i, len(areas), today.strftime("%d/%m/%Y"))
+            slide(image, region, sentence, i, len(cenas), today.strftime("%d/%m/%Y"))
             run("espeak-ng", "-v", "pt-br", "-s", "145", "-w", audio, spoken)
             run("ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
                 "-loop", "1", "-framerate", "25", "-i", image, "-i", audio,

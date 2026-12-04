@@ -243,8 +243,8 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
     if maior_chuva["chuva_mm"] >= 2:
         arr.append({"fala":f"Maior volume previsto entre as localidades destacadas: {maior_chuva['nome']}, até {fmt_mm(maior_chuva['chuva_mm'])} milímetros de chuva.",
           "tipo":"alerta","dados":{"titulo":"ATENÇÃO À CHUVA","detalhe":f"{maior_chuva['nome']} • até {fmt_mm(maior_chuva['chuva_mm'])} mm"}})
-    arr.append({"fala":engajamento_rotativo(data_previsao, quando, destaque["nome"], "bsb"),
-                "tipo":"cta","dados":{"chamada":"ACOMPANHE A PREVISÃO","sub":"@tempobsb"}})
+    arr.append({"fala":"Digite aqui o nome da sua cidade que eu te falo a previsão atualizada.",
+                "tipo":"cta","dados":{"chamada":"COMENTE SUA CIDADE","sub":"@tempobsb"}})
     return arr
 
 def palavras(text,ini,fim):
@@ -288,6 +288,10 @@ def main():
     cidades=coletar(dia,hoje,turno)
     abertura=indice_destaque(hoje,turno,len(cidades))
     beats=batidas(cidades,args.day_offset==1,abertura,dia.isoformat())
+    if args.alerta:
+        beats[-1]["fala"] += " Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."
+        beats[-1]["legenda"] = beats[-1]["fala"]
+        beats[-1]["dados"]["chamada"] = "COMENTE SUA CIDADE"
     output=Path(args.out).resolve()
     output.parent.mkdir(parents=True,exist_ok=True)
     assets=HF/"assets"/"audio"
