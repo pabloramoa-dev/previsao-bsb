@@ -71,7 +71,7 @@ def publicado(itens: list[dict], turno: str, dia: str) -> dict | None:
 
 def escolher_turno(agora: datetime, evento: str = "", cron: str = "") -> tuple[str | None, str]:
     """Turno a resgatar e o motivo. O cron que disparou define o turno; a hora
-    real precisa estar dentro da janela (cron atrasado não vira outro turno)."""
+    real precisa estar dentro da janela; cron noturno atrasado pode resgatar a nova manhã."""
     agora = agora.astimezone(FUSO)
     if evento == "schedule":
         turno = turno_do_cron(cron)
@@ -79,6 +79,12 @@ def escolher_turno(agora: datetime, evento: str = "", cron: str = "") -> tuple[s
             return None, f"cron de resgate desconhecido: {cron!r}"
         ini, fim = JANELA[turno]
         if not ini <= agora.time() <= fim:
+            # Um cron noturno atrasado pode chegar na manhã seguinte. Nesse
+            # caso resgatar exclusivamente a edição NOVA de hoje, nunca a
+            # edição vencida da noite. A confirmação do turno continua exigida.
+            manha_ini, manha_fim = JANELA["manha"]
+            if turno == "noite" and manha_ini <= agora.time() <= manha_fim:
+                return "manha", f"cron noturno atrasado; resgate da manhã de {agora:%Y-%m-%d}"
             return None, (f"cron do turno {turno} entregue às {agora:%H:%M}, fora da janela "
                           f"{ini:%H:%M}-{fim:%H:%M}: nada publicado (previsão vencida)")
         return turno, f"cron {cron} → turno {turno}"
