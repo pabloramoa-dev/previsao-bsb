@@ -1,0 +1,22 @@
+name: Testes de segurança da publicação BSB
+on:
+  push:
+    paths:
+      - 'publicador/instagram_bsb.py'
+      - 'scripts/resgate_publicacao.py'
+      - 'tests/test_resgate_publicacao.py'
+      - '.github/workflows/testes_publicacao.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  testar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pytest requests
+      - run: python -m pytest -q tests/test_resgate_publicacao.py
