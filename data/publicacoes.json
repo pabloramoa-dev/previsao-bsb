@@ -290,5 +290,20 @@
       "duracao_s": 27.77,
       "turno": "noite"
     }
+  },
+  "2026-12-04:manha": {
+    "status": "publicado",
+    "media_id": "18122883082974378",
+    "permalink": "https://www.instagram.com/reel/Dghm4NhNa9E/",
+    "timestamp": "2026-12-04T11:34:23+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-04T08:34:29-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Organize hoje: Água Quente, até 30 graus.",
+      "tema": "temperatura",
+      "duracao_s": 25.12,
+      "turno": "manha"
+    }
   }
 }
