@@ -142,3 +142,46 @@ def test_workflow_e_campos_por_canal(monkeypatch):
     assert R.workflow_do_turno("manha") == "reel_manha.yml"
     assert R.campos_extras("noite") == ["-f", "turno=amanhã"]
     assert R.campos_extras("manha") == []
+
+
+def test_cron_noturno_atrasado_resgata_so_nova_manha():
+    assert R.escolher_turno(em(8, 13, 28), "schedule", "40 22 * * *")[0] == "manha"
+    assert R.escolher_turno(em(5, 59, 28), "schedule", "40 22 * * *")[0] is None
+
+
+@pytest.mark.parametrize("idade, identificado, legenda_igual, deve_bloquear", [
+    (30, True, False, False),
+    (10, True, False, True),
+    (30, False, False, True),
+    (30, True, True, True),
+    (121, False, False, False),
+])
+def test_trava_alerta_confirmado(monkeypatch, tmp_path, idade, identificado, legenda_igual, deve_bloquear):
+    from datetime import datetime, timedelta, timezone
+    import json
+    from publicador import instagram_bsb as P
+
+    agora = datetime(2026, 12, 4, 9, tzinfo=timezone.utc)
+    class Relogio(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return agora.astimezone(tz) if tz else agora.replace(tzinfo=None)
+
+    monkeypatch.setattr(P, "datetime", Relogio)
+    monkeypatch.setattr(P, "ROOT", tmp_path)
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "alertas_14h_publicados.json").write_text(
+        json.dumps({"2026-12-04": {"REELS": "123" if identificado else "999"}}))
+    monkeypatch.setattr(P, "_req", lambda *a, **k: {"data": [{
+        "id": "123", "caption": "previsao" if legenda_igual else "alerta",
+        "timestamp": (agora - timedelta(minutes=idade)).isoformat(),
+    }]})
+    conta = {"base": "https://example.invalid", "user": "1"}
+    if deve_bloquear:
+        with pytest.raises(P.Bloqueio):
+            P.checar_duplicidade(conta, "2026-12-04:manha", "previsao", {})
+    else:
+        P.checar_duplicidade(conta, "2026-12-04:manha", "previsao", {})
+    with pytest.raises(P.Bloqueio):
+        P.checar_duplicidade(conta, "2026-12-04:manha", "previsao",
+                             {"2026-12-04:manha": {"media_id": "456"}})
