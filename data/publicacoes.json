@@ -320,5 +320,20 @@
       "duracao_s": 30.5,
       "turno": "noite"
     }
+  },
+  "2026-12-05:manha": {
+    "status": "publicado",
+    "media_id": "17867557665697040",
+    "permalink": "https://www.instagram.com/reel/Dgj6EVEBD_R/",
+    "timestamp": "2026-12-05T09:00:32+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-05T06:00:38-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Sudoeste/Octogonal, prepare-se para 30 graus hoje.",
+      "tema": "temperatura",
+      "duracao_s": 22.32,
+      "turno": "manha"
+    }
   }
 }
