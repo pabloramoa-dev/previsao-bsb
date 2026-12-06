@@ -1,0 +1,104 @@
+name: Brasília em 60 segundos — utilidade pública 20h
+on:
+  schedule:
+    - cron: '0 22 * * *'
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publicar no @tempobsb (somente entre 20h e 22h)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/utilidade_bsb.yml']
+permissions:
+  contents: write
+concurrency:
+  group: previsao-bsb-publicacao
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      HYPERFRAMES_NO_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+      PYTHONUNBUFFERED: "1"
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch' || vars.BSB_AUTO_PUBLISH == 'true'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Testar rodízio das 35 regiões administrativas
+        run: python -m unittest discover -s tests -p "test_rodizio_bsb.py" -v
+      - name: Instalar FFmpeg e dependências do Kokoro
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng libsndfile1 fonts-dejavu-core
+          pip install "numpy>=1.26,<3" "kokoro-onnx" "soundfile" requests beautifulsoup4
+      - name: Instalar HyperFrames exatamente como no Previsão RJ
+        run: |
+          npm ci --prefix video
+          cd video && npx --no-install hyperframes browser ensure
+      - name: Preparar assets visuais e GSAP
+        run: |
+          mkdir -p hyperframes/assets/vendor hyperframes/assets/fonts hyperframes/assets/audio
+          cp video/node_modules/gsap/dist/gsap.min.js hyperframes/assets/vendor/gsap.min.js
+          curl -fsSL --retry 3 -o hyperframes/assets/fonts/BarlowCondensed-ExtraBold.woff2 https://github.com/google/fonts/raw/refs/heads/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.woff2 || true
+          curl -fsSL --retry 3 -o hyperframes/assets/fonts/BarlowCondensed-Bold.woff2 https://github.com/google/fonts/raw/refs/heads/main/ofl/barlowcondensed/BarlowCondensed-Bold.woff2 || true
+          for font in Regular Bold ExtraBold Black; do
+            curl -fsSL --retry 3 -o "hyperframes/assets/fonts/Poppins-${font}.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-${font}.ttf" || true
+          done
+      - name: Corrigir ticker do compositor no checkout
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p=Path("hyperframes/compor.py")
+          s=p.read_text()
+          a='tl.fromTo(trilho, {{ left: 0 }}, {{ left: -tickerDistancia, duration: tickerDistancia / tickerMaxPxPorSegundo, ease: "none", snap: {{ left: 1 }} }}, 0);'
+          b='tl.fromTo(trilho, {{ x: 0 }}, {{ x: -tickerDistancia, duration: tickerDistancia / tickerMaxPxPorSegundo, ease: "none", force3D: true }}, 0);'
+          p.write_text(s.replace(a,b))
+          PY
+      - name: Pesquisar e renderizar com Bia e Bira
+        run: python -m estudio.utilidade_bsb
+      - name: QA e validação de duração e áudio
+        id: qa
+        run: |
+          python - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          dados=json.loads(Path("output/FONTES.json").read_text())
+          if not dados["pautas"]:
+              print("Sem informação confirmada; nada será publicado.")
+              with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("pronto=false\n")
+              raise SystemExit(0)
+          for path,limite in [("output/BRASILIA_EM_60_SEGUNDOS.mp4",120),("output/bira/REEL_BSB.mp4",60),("output/bia/REEL_BSB.mp4",60)]:
+              v=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",path]))
+              video=next(s for s in v["streams"] if s["codec_type"]=="video")
+              assert (video["width"],video["height"])==(1080,1920)
+              assert any(s["codec_type"]=="audio" for s in v["streams"])
+              assert 3<=float(v["format"]["duration"])<=limite, "Duração inválida: "+path
+          with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("pronto=true\n")
+          PY
+      - uses: actions/upload-artifact@v5
+        with:
+          name: UTILIDADE-BSB-${{ github.run_id }}
+          path: output/
+          retention-days: 7
+      - name: Aguardar horário de publicação
+        if: steps.qa.outputs.pronto == 'true' && github.event_name == 'schedule'
+        run: python -m publicador.aguardar_horario publicar --alvo 20:00
+      - name: Publicar Reel e dois Stories
+        if: steps.qa.outputs.pronto == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publicar))
+        env:
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          META_GRAPH_VERSION: ${{ vars.META_GRAPH_VERSION }}
+          GH_TOKEN: ${{ github.token }}
+        run: python -m publicador.utilidade_bsb
