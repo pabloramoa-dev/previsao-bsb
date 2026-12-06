@@ -10,7 +10,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['.github/workflows/utilidade_bsb.yml']
+    paths: ['.github/workflows/utilidade_bsb.yml', 'estudio/utilidade_bsb.py', 'publicador/utilidade_bsb.py']
 permissions:
   contents: write
 concurrency:
