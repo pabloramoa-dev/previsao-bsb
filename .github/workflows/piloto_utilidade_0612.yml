@@ -54,6 +54,13 @@ jobs:
           from datetime import date, datetime
           from zoneinfo import ZoneInfo
           import sys, subprocess, json
+          # Corrige o ticker no checkout isolado antes de carregar o compositor.
+          compositor=Path("hyperframes/compor.py")
+          codigo=compositor.read_text(encoding="utf-8")
+          antigo='tl.fromTo(trilho, {{ left: 0 }}, {{ left: -tickerDistancia, duration: tickerDistancia / tickerMaxPxPorSegundo, ease: "none", snap: {{ left: 1 }} }}, 0);'
+          novo='tl.fromTo(trilho, {{ x: 0 }}, {{ x: -tickerDistancia, duration: tickerDistancia / tickerMaxPxPorSegundo, ease: "none", force3D: true }}, 0);'
+          assert antigo in codigo, "Ticker original nao encontrado"
+          compositor.write_text(codigo.replace(antigo,novo),encoding="utf-8")
           from estudio import gerar_hf_bsb as g
           
           alvo=date(2026,12,6)
