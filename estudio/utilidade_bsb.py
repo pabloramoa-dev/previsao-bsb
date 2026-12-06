@@ -52,7 +52,7 @@ def date_match(t,d):
     mes=MESES[d.month-1]
     # Datas explícitas; não confundir uma notícia antiga com o dia-alvo.
     pat=rf"(?<!\d){d.day:02d}/{d.month:02d}(?:/{d.year})?(?![/\d])|(?<!\d){d.day}/{d.month}(?:/{d.year})?(?![/\d])|(?<!\d){d.day}\s+de\s+{mes}\b"
-    return bool(re.search(pat,t,re.I))
+    return bool(re.search(pat,t,re.I) or re.search(rf"\b{DIAS[d.weekday()]}(?:-feira)?\s*\(\s*{d.day}\s*\)",t,re.I))
 def extract(soup,url,fonte,alvo):
     h=soup.select_one("h1")
     if not h: return None
@@ -88,22 +88,42 @@ def extract(soup,url,fonte,alvo):
     return {"titulo":titulo,"detalhe":detalhe,"fonte":fonte,"url":url,"publicado":str(pub),"data":str(alvo),"score":score(titulo)}
 def coletar(alvo):
     links={}; erros=[]
-    for fonte,url in FONTES:
+    fontes=list(FONTES)+[(n,"https://www."+h+".df.gov.br/") for n,h in [("Trabalho DF","trabalho"),("Educação DF","educacao"),("Esporte DF","esporte"),("Metrô DF","metro"),("Obras DF","so"),("Desenvolvimento Social DF","sedes")]]
+    try:
+        soup,base=get(FONTES[0][1])
+        for a in soup.select("a[href]"):
+            nome=norm(a.get_text(" ",strip=True))
+            u=urljoin(base,a["href"])
+            if re.search(r"\bRA\s+[IVXLCDM]+\b",nome,re.I) and allowed(u):
+                fontes.append((nome,u))
+            elif re.fullmatch(r"Página\s+[2-6]",nome,re.I) and allowed(u):
+                fontes.append(("Agência Brasília",u))
+    except Exception as e: erros.append("Diretório RA: "+type(e).__name__)
+    def listar(fonte_url):
+        fonte,url=fonte_url
+        encontrados=[]
         try:
             soup,base=get(url)
             for a in soup.select("a[href]"):
                 u=urljoin(base,a["href"]).split("#")[0]
                 txt=norm(a.get_text(" ",strip=True))
                 if allowed(u) and 18<=len(txt)<=220 and score(txt) and u!=base:
-                    links.setdefault(u,(fonte,txt))
-        except Exception as e: erros.append(fonte+": "+type(e).__name__)
+                    if "/w/" in urlparse(u).path: u=u.split("?")[0]
+                    encontrados.append((u,fonte,txt))
+        except Exception as e: return [],fonte+": "+type(e).__name__
+        return encontrados,None
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=8) as ex:
+        for encontrados,erro in ex.map(listar,fontes):
+            if erro: erros.append(erro)
+            for u,fonte,txt in encontrados: links.setdefault(u,(fonte,txt))
     print("Fontes indisponíveis:",erros,"Candidatos:",len(links),flush=True)
     # Distribui a consulta entre fontes, priorizando avisos de maior impacto.
     por_fonte={}
     for u,(f,t) in links.items(): por_fonte.setdefault(f,[]).append((u,t))
     items=[]
     from concurrent.futures import ThreadPoolExecutor
-    tarefas=[(u,f) for f,ls in por_fonte.items() for u,t in sorted(ls,key=lambda x:-score(x[1]))[:18]]
+    tarefas=[(u,f) for f,ls in por_fonte.items() for u,t in sorted(ls,key=lambda x:-score(x[1]))[:(60 if f=="Agência Brasília" else 6)]]
     def read(item):
         u,f=item
         try:
@@ -123,6 +143,11 @@ def main():
     hoje=datetime.now(TZ).date(); alvo=hoje+timedelta(days=1)
     out=ROOT/"output"; out.mkdir(exist_ok=True)
     pautas,erros=coletar(alvo)
+    if hoje.weekday()==4:
+        extras,falhas=coletar(alvo+timedelta(days=1))
+        erros+=falhas
+        seen={p["url"] for p in pautas}
+        pautas=(pautas[:3]+[p for p in extras if p["url"] not in seen][:2]) if extras else pautas
     (out/"FONTES.json").write_text(json.dumps({"alvo":str(alvo),"pautas":pautas,"falhas_fontes":erros,"regioes_monitoradas":[x[0] for ls in REGIOES.values() for x in ls]},ensure_ascii=False,indent=2),encoding="utf-8")
     if not pautas:
         print("Sem avisos verificáveis para amanhã. Não publicar edição vazia.")
@@ -132,9 +157,9 @@ def main():
     original=g.compor
     def card(fala,titulo,detalhe=""):
         return {"fala":fala,"tipo":"alerta","dados":{"titulo":titulo,"detalhe":detalhe,"editorial":True}}
-    beats=[card("Vai sair de casa amanhã? Confira os avisos oficiais para "+DIAS[alvo.weekday()]+", dia "+str(alvo.day)+" de "+MESES[alvo.month-1]+".","BRASÍLIA EM 60 SEGUNDOS")]
+    beats=[card("Vai sair de casa amanhã? Confira os avisos oficiais para "+DIAS[alvo.weekday()]+", dia "+str(alvo.day)+" de "+MESES[alvo.month-1]+(" e domingo." if hoje.weekday()==4 else "."),"BRASÍLIA EM 60 SEGUNDOS")]
     for p in pautas:
-        fala=p["titulo"].rstrip(".")+". "+p["detalhe"]+" Fonte: "+p["fonte"]+"."
+        fala=("Para domingo, " if p["data"]!=str(alvo) else "")+p["titulo"].rstrip(".")+". "+p["detalhe"]+" Fonte: "+p["fonte"]+"."
         beats.append(card(fala,p["titulo"],p["fonte"]))
     beats.append({"fala":f"Nas regiões monitoradas, previsão de {min(c['min'] for c in cidades)} a {max(c['max'] for c in cidades)} graus.","tipo":"resumo","dados":{"titulo":"TEMPO PARA AMANHÃ","cidades":cidades}})
     beats.append({"fala":"Siga o Tempo BSB e compartilhe com quem mora no Distrito Federal. Qual é a sua região? Comente para receber a previsão atualizada.","tipo":"cta","dados":{"chamada":"SIGA O TEMPO BSB","sub":"@tempobsb"}})
@@ -157,6 +182,7 @@ def main():
     (out/"concat.txt").write_text("file 'bira/REEL_BSB.mp4'\nfile 'bia/REEL_BSB.mp4'\n")
     subprocess.run(["ffmpeg","-y","-v","error","-f","concat","-safe","0","-i",str(out/"concat.txt"),"-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-ar","48000","-movflags","+faststart",str(out/"BRASILIA_EM_60_SEGUNDOS.mp4")],check=True)
     legenda=f"Brasília em 60 segundos | Avisos para {alvo:%d/%m/%Y}\n"+"\n".join(f"{i+1}. {p['titulo']} — {p['fonte']}\n{p['url']}" for i,p in enumerate(pautas))+"\nSiga @tempobsb e compartilhe. Qual é a sua região?\n#TempoBSB #Brasilia #DF"
+    if hoje.weekday()==4: legenda=legenda.replace("Avisos para","Agenda do fim de semana a partir de")
     if len(legenda)>2200: raise RuntimeError("Legenda acima do limite; não publicar")
     (out/"LEGENDA.txt").write_text(legenda,encoding="utf-8")
 if __name__=="__main__": main()
