@@ -243,7 +243,7 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
     if maior_chuva["chuva_mm"] >= 2:
         arr.append({"fala":f"Maior volume previsto entre as localidades destacadas: {maior_chuva['nome']}, até {fmt_mm(maior_chuva['chuva_mm'])} milímetros de chuva.",
           "tipo":"alerta","dados":{"titulo":"ATENÇÃO À CHUVA","detalhe":f"{maior_chuva['nome']} • até {fmt_mm(maior_chuva['chuva_mm'])} mm"}})
-    arr.append({"fala":"Digite aqui o nome da sua cidade que eu te falo a previsão atualizada.",
+    arr.append({"fala":"Qual é a sua região do DF? Comente para receber a previsão atualizada. Siga nosso perfil e compartilhe.",
                 "tipo":"cta","dados":{"chamada":"COMENTE SUA CIDADE","sub":"@tempobsb"}})
     return arr
 
@@ -350,9 +350,9 @@ def main():
     (HF/"index.html").write_text(compor(pacote),encoding="utf-8")
     if not args.alerta:
         (output.parent/"LEGENDA.txt").write_text(
-        f"Previsão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
+        f"{beats[0]['fala']}\nPrevisão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
         "\n".join(f"{c['nome']}: {c['min']}° a {c['max']}°" for c in cidades)+
-        "\nManda pra quem mora no DF!\nDados: MET Norway (CC BY 4.0)\n#TempoBSB #Brasilia #DF",encoding="utf-8")
+        "\nQual é a sua região do DF? Comente. Siga @tempobsb e manda pra quem mora no DF!\nDados: MET Norway (CC BY 4.0)\n#TempoBSB #Brasilia #DF",encoding="utf-8")
     if args.so_html:
         print("HTML HyperFrames produzido:",HF/"index.html")
         return
