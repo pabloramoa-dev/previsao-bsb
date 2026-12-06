@@ -1,0 +1,117 @@
+name: Piloto Brasilia em 60 segundos - 06 dezembro
+on:
+  push:
+    branches: [piloto-utilidade-publica-2026-12-06]
+    paths: [".github/workflows/piloto_utilidade_0612.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bsb-utilidade-${{ github.run_id }}
+  cancel-in-progress: false
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HYPERFRAMES_NO_TELEMETRY: "1"
+      DO_NOT_TRACK: "1"
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: video/package-lock.json
+      - name: Testar rodízio das 35 regiões administrativas
+        run: python -m unittest discover -s tests -p "test_rodizio_bsb.py" -v
+      - name: Instalar FFmpeg e dependências do Kokoro
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng libsndfile1 fonts-dejavu-core
+          pip install "numpy>=1.26,<3" "kokoro-onnx" "soundfile"
+      - name: Instalar HyperFrames exatamente como no Previsão RJ
+        run: |
+          npm ci --prefix video
+          cd video && npx --no-install hyperframes browser ensure
+      - name: Preparar assets visuais e GSAP
+        run: |
+          mkdir -p hyperframes/assets/vendor hyperframes/assets/fonts hyperframes/assets/audio
+          cp video/node_modules/gsap/dist/gsap.min.js hyperframes/assets/vendor/gsap.min.js
+          curl -fsSL --retry 3 -o hyperframes/assets/fonts/BarlowCondensed-ExtraBold.woff2 https://github.com/google/fonts/raw/refs/heads/main/ofl/barlowcondensed/BarlowCondensed-ExtraBold.woff2 || true
+          curl -fsSL --retry 3 -o hyperframes/assets/fonts/BarlowCondensed-Bold.woff2 https://github.com/google/fonts/raw/refs/heads/main/ofl/barlowcondensed/BarlowCondensed-Bold.woff2 || true
+          for font in Regular Bold ExtraBold Black; do
+            curl -fsSL --retry 3 -o "hyperframes/assets/fonts/Poppins-${font}.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-${font}.ttf" || true
+          done
+      - name: Renderizar Bira e Bia com pipeline original (sem publicar)
+        run: |
+          cat > piloto_utilidade.py <<'PY'
+          from pathlib import Path
+          from datetime import date, datetime
+          from zoneinfo import ZoneInfo
+          import sys, subprocess, json
+          from estudio import gerar_hf_bsb as g
+          
+          alvo=date(2026,12,6)
+          hoje=datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+          offset=(alvo-hoje).days
+          if offset not in (0,1):
+              raise RuntimeError("Edição datada fora da janela de previsão; não renderizar dados incorretos")
+          cidades=g.coletar(alvo,hoje,"noite")
+          original_compor=g.compor
+          g.coletar=lambda *a: cidades
+          def card(fala,titulo,detalhe,editorial=False):
+              return {"fala":fala,"tipo":"alerta","dados":{"titulo":titulo,"detalhe":detalhe,"editorial":editorial}}
+          bira=[
+           card("Vai sair neste domingo, dia seis de dezembro? Atenção ao trânsito no Distrito Federal. A partir das seis e meia da manhã, haverá interdições nas vias S um e N um do Eixo Monumental por causa de uma corrida.","EIXO MONUMENTAL","A partir de 6h30 • vias S1 e N1 • Detran-DF"),
+           card("No Guará dois, os acessos à Avenida Central, entre a quarta delegacia e o edifício Consei, ficam fechados das seis da manhã às cinco da tarde. Planeje um caminho alternativo.","GUARÁ II","6h–17h • Avenida Central • Detran-DF"),
+           card("Quem vai fazer a prova do PAS da UnB também terá reforço no transporte público, das dez ao meio-dia e meia, e das quatro e meia às oito e meia da noite.","TRANSPORTE REFORÇADO","PAS • Consulte DF no Ponto",True)
+          ]
+          bia=[
+           card("No Guará, a Rua de Lazer terá uma edição natalina gratuita, com Papai Noel e atividades para toda a família.","NATAL NO GUARÁ","Rua de Lazer • entrada gratuita",True),
+           card("E no Centro Cultural Banco do Brasil, Bob Burnquist participa de uma tarde de skate e cultura urbana, das duas às seis da tarde. Confira os ingressos no site do CCBB.","CULTURA NO CCBB","14h–18h • consulte ingressos",True),
+           {"fala":"Confira também a previsão do tempo. Entre as regiões monitoradas, a mínima prevista é de "+str(min(c["min"] for c in cidades))+" graus e a máxima chega a "+str(max(c["max"] for c in cidades))+" graus. Dados do MET Norway.","tipo":"resumo","dados":{"titulo":"TEMPO NO DF • 06/12","cidades":cidades}},
+           {"fala":"Qual é a sua região do Distrito Federal? Comente para receber a previsão atualizada. Siga o Tempo BSB e compartilhe com quem vai sair neste domingo.","tipo":"cta","dados":{"chamada":"SIGA O TEMPO BSB","sub":"@tempobsb"}}
+          ]
+          def compor(p):
+              for cena in p["cenas"]:
+                  b=p["batidas"][cena["batidas"][0]]
+                  if b["dados"].get("editorial"):
+                      cena["tipo"]="frase"
+                      b["tipo"]="frase"
+              p["data"]="2026-12-06"
+              p["data_ext"]="DOMINGO, 6 DE DEZEMBRO"
+              p["dicas_praticas"]=["MET Norway (CC BY 4.0)"]
+              return original_compor(p)
+          g.compor=compor
+          for personagem,beats in [("bira",bira),("bia",bia)]:
+              g.batidas=lambda *a, beats=beats: beats
+              sys.argv=["gerar_hf_bsb.py","--personagem",personagem,"--day-offset",str(offset),"--out",f"output/{personagem}/REEL_BSB.mp4"]
+              g.main()
+          out=Path("output")
+          (out/"concat.txt").write_text("file 'bira/REEL_BSB.mp4'\nfile 'bia/REEL_BSB.mp4'\n")
+          subprocess.run(["ffmpeg","-y","-v","error","-f","concat","-safe","0","-i",str(out/"concat.txt"),"-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-ar","48000","-movflags","+faststart",str(out/"BRASILIA_EM_60_SEGUNDOS.mp4")],check=True)
+          (out/"LEGENDA.txt").write_text("Brasília em 60 segundos | Domingo, 06/12/2026\n"+"\n".join(x["fala"] for x in bira+bia)+"\nFontes: Agência Brasília / Detran-DF (04/12), CCBB Brasília, MET Norway.\nhttps://agenciabrasilia.df.gov.br/pt/web/guest/busca?delta=60\nhttps://agenciabrasilia.df.gov.br/w/rua-de-lazer-do-guara-encerra-calendario-de-2026-com-programacao-natalina\nhttps://ccbb.com.br/brasilia/programacao/bob-burnquist-no-ccbb-brasilia/\n#TempoBSB #Brasilia #DF",encoding="utf-8")
+          PY
+          python piloto_utilidade.py
+      - name: Verificar MP4 final
+        run: |
+          test -s output/BRASILIA_EM_60_SEGUNDOS.mp4
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=width -of csv=p=0 output/BRASILIA_EM_60_SEGUNDOS.mp4)" = "1080"
+          test "$(ffprobe -v error -select_streams v:0 -show_entries stream=height -of csv=p=0 output/BRASILIA_EM_60_SEGUNDOS.mp4)" = "1920"
+          ffprobe -v error -show_entries stream=codec_name,width,height:format=duration,size -of default=noprint_wrappers=1 output/BRASILIA_EM_60_SEGUNDOS.mp4
+      - uses: actions/upload-artifact@v5
+        with:
+          name: BRASILIA-EM-60-SEGUNDOS-0612
+          path: |
+            output/BRASILIA_EM_60_SEGUNDOS.mp4
+            output/LEGENDA.txt
+            output/bira/CAPA.jpg
+            output/bira/work_bsb/pacote.json
+            output/bia/work_bsb/pacote.json
+          retention-days: 7
+          if-no-files-found: error
