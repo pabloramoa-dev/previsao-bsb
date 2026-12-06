@@ -350,5 +350,20 @@
       "duracao_s": 23.3,
       "turno": "noite"
     }
+  },
+  "2026-12-06:manha": {
+    "status": "publicado",
+    "media_id": "18073948400786044",
+    "permalink": "https://www.instagram.com/reel/Dgm4J4fqCTz/",
+    "timestamp": "2026-12-06T12:41:41+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-06T09:41:47-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Vicente Pires: até 29 graus hoje.",
+      "tema": "temperatura",
+      "duracao_s": 25.55,
+      "turno": "manha"
+    }
   }
 }
