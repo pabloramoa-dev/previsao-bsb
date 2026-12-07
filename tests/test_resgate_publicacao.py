@@ -185,3 +185,25 @@ def test_trava_alerta_confirmado(monkeypatch, tmp_path, idade, identificado, leg
     with pytest.raises(P.Bloqueio):
         P.checar_duplicidade(conta, "2026-12-04:manha", "previsao",
                              {"2026-12-04:manha": {"media_id": "456"}})
+
+
+def test_cron_atrasado_com_turno_ja_publicado_fica_verde(monkeypatch):
+    """00:46 BRT: cron da noite (19:10) atrasado. Noite de ontem saiu -> 0."""
+    if hasattr(R, "trava_meta_remota"):
+        monkeypatch.setattr(R, "trava_meta_remota", lambda repo: None)
+    vistos = []
+    def pub(repo, turno, dia):
+        vistos.append((turno, dia))
+        return {"media_id": "9"}
+    monkeypatch.setattr(R, "publicado_no_canal", pub)
+    monkeypatch.setattr(R, "datetime", type("D", (), {"now": staticmethod(lambda tz=None: em(0, 46, 28))}))
+    assert R.main(["--repo", "x/y", "--evento", "schedule", "--cron", "10 22 * * *"]) == 0
+    assert vistos == [("noite", "2026-11-27")]
+
+
+def test_cron_atrasado_com_turno_perdido_fica_vermelho(monkeypatch):
+    if hasattr(R, "trava_meta_remota"):
+        monkeypatch.setattr(R, "trava_meta_remota", lambda repo: None)
+    monkeypatch.setattr(R, "publicado_no_canal", lambda *a: None)
+    monkeypatch.setattr(R, "datetime", type("D", (), {"now": staticmethod(lambda tz=None: em(0, 46, 28))}))
+    assert R.main(["--repo", "x/y", "--evento", "schedule", "--cron", "10 22 * * *"]) == 1
