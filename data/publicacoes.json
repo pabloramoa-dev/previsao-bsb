@@ -395,5 +395,20 @@
       "duracao_s": 30.91,
       "turno": "manha"
     }
+  },
+  "2026-12-07:noite": {
+    "status": "publicado",
+    "media_id": "18458179540192547",
+    "permalink": "https://www.instagram.com/reel/DgqWDhRx9EN/",
+    "timestamp": "2026-12-07T21:00:32+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-07T18:00:37-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Arniqueira: previsão de 19,8 milímetros de chuva amanhã.",
+      "tema": "chuva",
+      "duracao_s": 33.55,
+      "turno": "noite"
+    }
   }
 }
