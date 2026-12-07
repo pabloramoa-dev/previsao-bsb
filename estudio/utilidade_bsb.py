@@ -86,7 +86,13 @@ def extract(soup,url,fonte,alvo):
     if detalhe==titulo: detalhe=""
     if not date_match(titulo,alvo) and not detalhe: return None
     return {"titulo":titulo,"detalhe":detalhe,"fonte":fonte,"url":url,"publicado":str(pub),"data":str(alvo),"score":score(titulo)}
-def coletar(alvo):
+def periodo_edicao(hoje):
+    alvo=hoje+timedelta(days=1)
+    dias=7 if hoje.weekday()==6 else 2 if hoje.weekday()==4 else 1
+    return tuple(alvo+timedelta(days=i) for i in range(dias))
+
+def coletar(alvo, fim=None):
+    datas=tuple(alvo+timedelta(days=i) for i in range(((fim or alvo)-alvo).days+1))
     links={}; erros=[]
     fontes=list(FONTES)+[(n,"https://www."+h+".df.gov.br/") for n,h in [("Trabalho DF","trabalho"),("Educação DF","educacao"),("Esporte DF","esporte"),("Metrô DF","metro"),("Obras DF","so"),("Desenvolvimento Social DF","sedes")]]
     try:
@@ -127,7 +133,8 @@ def coletar(alvo):
     def read(item):
         u,f=item
         try:
-            soup,base=get(u); return extract(soup,base,f,alvo)
+            soup,base=get(u)
+            return next((p for d in datas if (p:=extract(soup,base,f,d))),None)
         except Exception: return None
     with ThreadPoolExecutor(max_workers=8) as ex:
         for p in ex.map(read,tarefas):
@@ -137,31 +144,44 @@ def coletar(alvo):
         key=re.sub(r"\W+","",p["titulo"].lower())
         if key in seen: continue
         seen.add(key); out.append(p)
+    if len(datas)>1:
+        # Prioriza variedade de datas sem sacrificar os avisos mais importantes.
+        por_dia={}
+        for p in out: por_dia.setdefault(p["data"],p)
+        escolhidos=sorted(por_dia.values(),key=lambda p:(-p["score"],p["data"]))[:5]
+        urls={p["url"] for p in escolhidos}
+        escolhidos+=( [p for p in out if p["url"] not in urls][:5-len(escolhidos)] )
+        return sorted(escolhidos,key=lambda p:(p["data"],-p["score"])),erros
     return out[:5],erros
 def main():
     from estudio import gerar_hf_bsb as g
-    hoje=datetime.now(TZ).date(); alvo=hoje+timedelta(days=1)
+    hoje=datetime.now(TZ).date()
+    datas=periodo_edicao(hoje); alvo,fim=datas[0],datas[-1]
+    semanal=hoje.weekday()==6
+    titulo_edicao="AGENDA DA SEMANA" if semanal else "AGENDA DO FIM DE SEMANA" if len(datas)==2 else "BRASÍLIA EM 60 SEGUNDOS"
+    periodo=f"{alvo:%d/%m} a {fim:%d/%m}" if len(datas)>1 else f"{alvo:%d/%m/%Y}"
     out=ROOT/"output"; out.mkdir(exist_ok=True)
-    pautas,erros=coletar(alvo)
-    if hoje.weekday()==4:
-        extras,falhas=coletar(alvo+timedelta(days=1))
-        erros+=falhas
-        seen={p["url"] for p in pautas}
-        pautas=(pautas[:3]+[p for p in extras if p["url"] not in seen][:2]) if extras else pautas
-    (out/"FONTES.json").write_text(json.dumps({"alvo":str(alvo),"pautas":pautas,"falhas_fontes":erros,"regioes_monitoradas":[x[0] for ls in REGIOES.values() for x in ls]},ensure_ascii=False,indent=2),encoding="utf-8")
+    pautas,erros=coletar(alvo,fim)
+    (out/"FONTES.json").write_text(json.dumps({"alvo":str(alvo),"fim":str(fim),"tipo":"semanal" if semanal else "fim_de_semana" if len(datas)==2 else "diario","pautas":pautas,"falhas_fontes":erros,"regioes_monitoradas":[x[0] for ls in REGIOES.values() for x in ls]},ensure_ascii=False,indent=2),encoding="utf-8")
     if not pautas:
-        print("Sem avisos verificáveis para amanhã. Não publicar edição vazia.")
+        print("Sem avisos verificáveis para o período. Não publicar edição vazia.")
         return
     cidades=g.coletar(alvo,hoje,"noite")
     g.coletar=lambda *a:cidades
     original=g.compor
     def card(fala,titulo,detalhe=""):
         return {"fala":fala,"tipo":"alerta","dados":{"titulo":titulo,"detalhe":detalhe,"editorial":True}}
-    beats=[card("Vai sair de casa amanhã? Confira os avisos oficiais para "+DIAS[alvo.weekday()]+", dia "+str(alvo.day)+" de "+MESES[alvo.month-1]+(" e domingo." if hoje.weekday()==4 else "."),"BRASÍLIA EM 60 SEGUNDOS")]
+    if len(datas)>1:
+        abertura=f"Já se programou para {'a semana' if semanal else 'o fim de semana'} em Brasília? Veja os destaques confirmados, de {alvo.day} de {MESES[alvo.month-1]} a {fim.day} de {MESES[fim.month-1]}."
+    else:
+        abertura="Vai sair de casa amanhã? Confira os avisos oficiais para "+DIAS[alvo.weekday()]+", dia "+str(alvo.day)+" de "+MESES[alvo.month-1]+"."
+    beats=[card(abertura,titulo_edicao,periodo)]
     for p in pautas:
-        fala=("Para domingo, " if p["data"]!=str(alvo) else "")+p["titulo"].rstrip(".")+". "+p["detalhe"]+" Fonte: "+p["fonte"]+"."
-        beats.append(card(fala,p["titulo"],p["fonte"]))
-    beats.append({"fala":f"Nas regiões monitoradas, previsão de {min(c['min'] for c in cidades)} a {max(c['max'] for c in cidades)} graus.","tipo":"resumo","dados":{"titulo":"TEMPO PARA AMANHÃ","cidades":cidades}})
+        d=datetime.fromisoformat(p["data"]).date()
+        prefixo=f"{DIAS[d.weekday()].capitalize()}, dia {d.day}: " if len(datas)>1 else ""
+        fala=prefixo+p["titulo"].rstrip(".")+". "+p["detalhe"]+" Fonte: "+p["fonte"]+"."
+        beats.append(card(fala,p["titulo"],f"{d:%d/%m} — "+p["fonte"]))
+    beats.append({"fala":f"Para amanhã, nas regiões monitoradas, previsão de {min(c['min'] for c in cidades)} a {max(c['max'] for c in cidades)} graus.","tipo":"resumo","dados":{"titulo":"TEMPO PARA AMANHÃ","cidades":cidades}})
     beats.append({"fala":"Siga o Tempo BSB e compartilhe com quem mora no Distrito Federal. Qual é a sua região? Comente para receber a previsão atualizada.","tipo":"cta","dados":{"chamada":"SIGA O TEMPO BSB","sub":"@tempobsb"}})
     def compor(p):
         for c in p["cenas"]:
@@ -169,7 +189,7 @@ def main():
             if b["dados"].get("editorial"):
                 c["tipo"]="frase"; b["tipo"]="frase"
                 # Tela mostra título; legenda sincronizada continua com fala completa.
-        p["hora"]="20:00"; p["data_ext"]=DIAS[alvo.weekday()].upper()+", "+str(alvo.day)+" DE "+MESES[alvo.month-1].upper()
+        p["hora"]="20:00"; p["data_ext"]=periodo if len(datas)>1 else DIAS[alvo.weekday()].upper()+", "+str(alvo.day)+" DE "+MESES[alvo.month-1].upper()
         p["data"]=str(alvo); p["dicas_praticas"]=["MET Norway (CC BY 4.0)"]
         html=original(p)
         return html.replace("PREVISÃO BSB","UTILIDADE BSB").replace(">PREVISÃO<",">AVISOS<")
@@ -181,8 +201,7 @@ def main():
         g.main()
     (out/"concat.txt").write_text("file 'bira/REEL_BSB.mp4'\nfile 'bia/REEL_BSB.mp4'\n")
     subprocess.run(["ffmpeg","-y","-v","error","-f","concat","-safe","0","-i",str(out/"concat.txt"),"-c:v","libx264","-preset","fast","-crf","21","-pix_fmt","yuv420p","-c:a","aac","-b:a","128k","-ar","48000","-movflags","+faststart",str(out/"BRASILIA_EM_60_SEGUNDOS.mp4")],check=True)
-    legenda=f"Brasília em 60 segundos | Avisos para {alvo:%d/%m/%Y}\n"+"\n".join(f"{i+1}. {p['titulo']} — {p['fonte']}\n{p['url']}" for i,p in enumerate(pautas))+"\nSiga @tempobsb e compartilhe. Qual é a sua região?\n#TempoBSB #Brasilia #DF"
-    if hoje.weekday()==4: legenda=legenda.replace("Avisos para","Agenda do fim de semana a partir de")
+    legenda=f"{titulo_edicao.title()} | Brasília | {periodo}\n"+"\n".join(f"{i+1}. {datetime.fromisoformat(p['data']):%d/%m}: {p['titulo']} — {p['fonte']}\n{p['url']}" for i,p in enumerate(pautas))+"\nSiga @tempobsb e compartilhe. Qual é a sua região?\n#TempoBSB #Brasilia #DF"
     if len(legenda)>2200: raise RuntimeError("Legenda acima do limite; não publicar")
     (out/"LEGENDA.txt").write_text(legenda,encoding="utf-8")
 if __name__=="__main__": main()
