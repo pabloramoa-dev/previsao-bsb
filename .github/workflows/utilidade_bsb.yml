@@ -1,11 +1,12 @@
 name: Brasília em 60 segundos — utilidade pública 20h
 on:
   schedule:
-    - cron: '0 22 * * *'
+    - cron: '7 22 * * *' # 19:07 BRT: preparação
+    - cron: '37 23 * * *' # 20:37 BRT: recuperação se pendente
   workflow_dispatch:
     inputs:
       publicar:
-        description: "Publicar no @tempobsb (somente entre 20h e 22h)"
+        description: "Publicar no @tempobsb, dentro da janela segura"
         type: boolean
         default: false
   push:
@@ -92,10 +93,10 @@ jobs:
           path: output/
           retention-days: 7
       - name: Aguardar horário de publicação
-        if: steps.qa.outputs.pronto == 'true' && github.event_name == 'schedule'
+        if: steps.qa.outputs.pronto == 'true' && (github.event_name == 'schedule' || (github.event_name == 'push' && vars.BSB_AUTO_PUBLISH == 'true' && contains(github.event.head_commit.message, '[publicar-utilidade-bsb]')))
         run: python -m publicador.aguardar_horario publicar --alvo 20:00
       - name: Publicar Reel e dois Stories
-        if: steps.qa.outputs.pronto == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publicar))
+        if: steps.qa.outputs.pronto == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publicar) || (github.event_name == 'push' && vars.BSB_AUTO_PUBLISH == 'true' && contains(github.event.head_commit.message, '[publicar-utilidade-bsb]')))
         env:
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
