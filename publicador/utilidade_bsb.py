@@ -11,11 +11,16 @@ from publicador.pausa_migracao import exigir_liberacao
 TZ=ZoneInfo("America/Sao_Paulo")
 def main():
     agora=datetime.now(TZ); dia=agora.date().isoformat()
-    if not 20<=agora.hour<22: raise RuntimeError("Fora da janela de publicação")
+    # Domingo: a agenda dos próximos sete dias continua válida até meia-noite.
+    # Não altera a janela diária nem remove as travas de identidade e duplicidade.
+    limite=24 if agora.weekday()==6 else 22
+    if not 20<=agora.hour<limite: raise RuntimeError("Fora da janela de publicação")
     alvo=(agora.date()+timedelta(days=1)).isoformat()
     out=Path("output")
     dados=json.loads((out/"FONTES.json").read_text())
     if dados["alvo"]!=alvo or not dados["pautas"]: raise RuntimeError("Edição vencida ou sem pautas")
+    if agora.weekday()==6 and (dados.get("tipo")!="semanal" or dados.get("fim")!=(agora.date()+timedelta(days=7)).isoformat()):
+        raise RuntimeError("Domingo exige agenda semanal válida de segunda a domingo")
     c=cfg(); exigir_liberacao(); verificar_destino(c)
     legenda=(out/"LEGENDA.txt").read_text().strip()
     ghbase="https://api.github.com/repos/"+os.environ["GITHUB_REPOSITORY"]+"/contents/data/utilidade_publica/"
