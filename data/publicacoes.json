@@ -380,5 +380,20 @@
       "duracao_s": 33.08,
       "turno": "noite"
     }
+  },
+  "2026-12-07:manha": {
+    "status": "publicado",
+    "media_id": "17884427949548782",
+    "permalink": "https://www.instagram.com/reel/DgpDqF4vQ65/",
+    "timestamp": "2026-12-07T09:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-07T06:00:39-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Hoje, Samambaia pode chegar a 26 graus.",
+      "tema": "temperatura",
+      "duracao_s": 30.91,
+      "turno": "manha"
+    }
   }
 }
