@@ -39,9 +39,16 @@ jobs:
       - name: Testar rodízio das 35 regiões administrativas
         run: python -m unittest discover -s tests -p "test_rodizio_bsb.py" -v && pip install -q requests beautifulsoup4 && python -m unittest tests.test_utilidade_bsb -v
       - name: Instalar FFmpeg e dependências do Kokoro
+        timeout-minutes: 15
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg espeak-ng libsndfile1 fonts-dejavu-core
+          # O apt-get update chegou a travar 8+ min no runner; tempo-limite e novas tentativas.
+          APT="-o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=2"
+          for i in 1 2 3; do
+            timeout 180 sudo apt-get $APT update -qq && \
+            timeout 300 sudo apt-get $APT install -y -qq --no-install-recommends ffmpeg espeak-ng libsndfile1 fonts-dejavu-core && break
+            echo "Tentativa $i do apt falhou; repetindo"; sleep 10
+          done
+          command -v ffmpeg >/dev/null && command -v espeak-ng >/dev/null
           pip install "numpy>=1.26,<3" "kokoro-onnx" "soundfile" requests beautifulsoup4
       - name: Instalar HyperFrames exatamente como no Previsão RJ
         run: |
