@@ -425,5 +425,20 @@
       "duracao_s": 31.85,
       "turno": "manha"
     }
+  },
+  "2026-12-08:noite": {
+    "status": "publicado",
+    "media_id": "18401612959165154",
+    "permalink": "https://www.instagram.com/reel/Dgs62tcpa3E/",
+    "timestamp": "2026-12-08T21:00:36+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-08T18:00:43-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Sobradinho II: a máxima chega a 31 graus amanhã.",
+      "tema": "temperatura",
+      "duracao_s": 32.44,
+      "turno": "noite"
+    }
   }
 }
