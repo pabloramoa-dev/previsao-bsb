@@ -21,15 +21,34 @@ def pagina(titulo, lide, corpo, publicado="08/12/2026 às 11h07"):
 
 
 class FiltroTest(unittest.TestCase):
-    def test_palavra_chave_no_subtitulo_agora_vale(self):
+    def test_evento_online_no_youtube_fica_fora(self):
         soup = pagina(
             "Brasil que acolhe: como tornar o turismo mais inclusivo para pessoas neurodivergentes",
             "Encontro online compartilha práticas para qualificar o atendimento no setor turístico; "
             "transmissão será realizada nesta quarta-feira (9) via YouTube",
             "O encontro é gratuito e aberto ao público interessado em acessibilidade.")
-        p = u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/brasil-que-acolhe", "Agência Brasília", QUARTA)
+        self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/brasil-que-acolhe", "Agência Brasília", QUARTA))
+
+    def test_falta_de_energia_no_subtitulo_entra(self):
+        soup = pagina(
+            "Moradores de Sobradinho devem se programar nesta quarta",
+            "Neoenergia fará desligamento programado nesta quarta-feira (9), das 9h às 15h, em quadras de Sobradinho",
+            "A interrupção é necessária para manutenção na rede elétrica.")
+        p = u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/sobradinho", "Agência Brasília", QUARTA)
         self.assertIsNotNone(p)
         self.assertIn("quarta-feira (9)", p["detalhe"])
+
+    def test_desvio_de_transito_entra(self):
+        soup = pagina("DER-DF interdita faixa da EPTG para obras nesta quarta-feira (9)",
+                      "Motoristas devem usar desvio pela via marginal entre 22h e 5h",
+                      "A interdição vale no sentido Plano Piloto.")
+        self.assertIsNotNone(u.extract(soup, "https://www.der.df.gov.br/w/eptg", "DER DF", QUARTA))
+
+    def test_evento_cultural_e_curso_ficam_fora(self):
+        for t in ("Escola de Música recebe concerto de ópera gratuito nesta quarta-feira (9)",
+                  "Bombeiros oferecem curso gratuito de primeiros socorros nesta quarta-feira (9)"):
+            soup = pagina(t, "Inscrições abertas para a comunidade", "x" * 40)
+            self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/z", "Agência Brasília", QUARTA), t)
 
     def test_sem_data_do_evento_continua_fora(self):
         soup = pagina("DF registra mais de 429 mil atendimentos odontológicos na rede pública",
@@ -44,13 +63,13 @@ class FiltroTest(unittest.TestCase):
         self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/y", "Agência Brasília", QUARTA))
 
     def test_noticia_antiga_continua_fora(self):
-        soup = pagina("Feira gratuita de adoção de animais em Taguatinga",
-                      "Evento acontece no dia 9 de dezembro", "Entrada gratuita.", publicado="10/11/2026 às 10h00")
+        soup = pagina("Falta de água atinge Taguatinga no dia 9 de dezembro",
+                      "Caesb fará manutenção no dia 9 de dezembro", "Reservatórios.", publicado="10/11/2026 às 10h00")
         self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/z", "Agência Brasília", QUARTA))
 
     def test_evento_cancelado_continua_fora(self):
-        soup = pagina("Show gratuito na Esplanada é cancelado",
-                      "Apresentação marcada para quarta-feira (9) foi cancelada pela organização", "x" * 40)
+        soup = pagina("Interdição na Esplanada é cancelada",
+                      "Bloqueio marcado para quarta-feira (9) foi cancelado pelo Detran", "x" * 40)
         self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/c", "Agência Brasília", QUARTA))
 
 
@@ -59,6 +78,10 @@ LISTAGEM = """<html><body><main><h2>TODAS AS NOTÍCIAS</h2>
 <span>08/12/2026 às 11h07 - Atualizado em 08/12/2026 às 11h07</span>
 <p>Encontro online compartilha conhecimentos e práticas para qualificar o atendimento no setor turístico; transmissão será realizada nesta quarta-feira (9) via YouTube</p>
 <a href="/w/brasil-que-acolhe">Ler mais...</a></div>
+<div class="card"><a href="/w/energia-sobradinho"><h3>Quatro quadras de Sobradinho ficam sem energia nesta quarta-feira (9)</h3></a>
+<span>08/12/2026 às 09h00 - Atualizado em 08/12/2026 às 09h00</span>
+<p>Desligamento programado da Neoenergia vai das 9h às 15h para manutenção na rede</p>
+<a href="/w/energia-sobradinho">Ler mais...</a></div>
 <div class="card"><a href="/w/odonto"><h3>DF registra mais de 429 mil atendimentos odontológicos na rede pública de saúde</h3></a>
 <span>08/12/2026 às 10h11 - Atualizado em 08/12/2026 às 10h33</span>
 <p>Dados se referem ao período de abril a outubro deste ano</p>
@@ -71,10 +94,9 @@ class CartoesAgenciaTest(unittest.TestCase):
         soup = BeautifulSoup(LISTAGEM, "html.parser")
         achados = u.cartoes_agencia(soup, "https://www.agenciabrasilia.df.gov.br/noticias", QUARTA)
         self.assertEqual(len(achados), 1)
-        self.assertTrue(achados[0]["titulo"].startswith("Brasil que acolhe"))
-        self.assertEqual(achados[0]["url"], "https://www.agenciabrasilia.df.gov.br/w/brasil-que-acolhe")
+        self.assertTrue(achados[0]["titulo"].startswith("Quatro quadras de Sobradinho"))
+        self.assertEqual(achados[0]["url"], "https://www.agenciabrasilia.df.gov.br/w/energia-sobradinho")
         self.assertEqual(achados[0]["publicado"], "2026-12-08")
-        self.assertIn("quarta-feira (9)", achados[0]["detalhe"])
 
 
 class TavilyTest(unittest.TestCase):
@@ -92,21 +114,21 @@ class TavilyTest(unittest.TestCase):
 
     def test_aceita_so_dominio_oficial_com_data(self):
         oficial = {
-            "url": "https://www.saude.df.gov.br/w/mutirao-vacinacao",
-            "title": "Mutirão de vacinação em Ceilândia - Agência Brasília",
+            "url": "https://www.caesb.df.gov.br/w/interrupcao-ceilandia",
+            "title": "Interrupção no abastecimento de água em Ceilândia - Agência Brasília",
             "published_date": "2026-12-07T15:00:00Z",
-            "raw_content": "# Mutirão de vacinação em Ceilândia\n"
-                           "A ação acontece nesta quarta-feira (9), das 8h às 17h, na UBS 5 de Ceilândia.\n"
-                           "Basta levar documento com foto e cartão de vacina.",
+            "raw_content": "# Interrupção no abastecimento de água em Ceilândia\n"
+                           "O abastecimento será interrompido nesta quarta-feira (9), das 8h às 17h, na QNM 5.\n"
+                           "A Caesb recomenda economizar água.",
         }
-        de_fora = dict(oficial, url="https://www.metropoles.com/df/mutirao")
+        de_fora = dict(oficial, url="https://www.metropoles.com/df/agua")
         with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "teste"}), \
              mock.patch.object(u.requests, "post", return_value=self.resposta([oficial, de_fora])) as post:
             itens, erros = u.buscar_tavily((QUARTA,))
         self.assertEqual(erros, [])
         self.assertEqual(len(itens), 1)
-        self.assertEqual(itens[0]["fonte"], "Saúde DF")
-        self.assertEqual(itens[0]["titulo"], "Mutirão de vacinação em Ceilândia")
+        self.assertEqual(itens[0]["fonte"], "Caesb")
+        self.assertEqual(itens[0]["titulo"], "Interrupção no abastecimento de água em Ceilândia")
         self.assertIn("quarta-feira (9)", itens[0]["detalhe"])
         enviado = post.call_args.kwargs["json"]
         self.assertIn("df.gov.br", enviado["include_domains"])

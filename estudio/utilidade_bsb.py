@@ -18,21 +18,19 @@ FONTES=[
  ("Saúde DF","https://www.saude.df.gov.br/noticias"),
  ("Detran DF","https://www.detran.df.gov.br/"),
  ("DER DF","https://www.der.df.gov.br/"),
- ("Cultura DF","https://www.cultura.df.gov.br/"),
  ("Semob DF","https://www.semob.df.gov.br/"),
  ("Caesb","https://www.caesb.df.gov.br/"),
  ("Neoenergia Brasília","https://www.neoenergia.com/web/brasilia/home"),
- ("CCBB Brasília","https://ccbb.com.br/brasilia/"),
 ]
+# Só utilidade pública do dia a dia de quem vive e circula no DF (pedido do Pablo,
+# 08/12/2026): energia, água, trânsito e transporte. Evento, curso, live etc. ficam fora.
 CATEGORIAS=[
- (10,r"interdi|bloque|desvio|trânsito|trafego|tráfego"),
- (10,r"desligamento|abastecimento|falta de (?:água|energia)|sem (?:água|energia|luz)|interrup|rodízio de água"),
- (9,r"vacina|mutirão|atendimento|saúde|testagem"),
- (8,r"ônibus|metrô|transporte"),
- (7,r"vaga|emprego|inscri|curso|matrícula"),
- (6,r"evento|gratuit|(?<!-)\bfeiras?\b|\bshows?\b|festival|lazer|esporte|adoção|castração"),
- (5,r"obra|serviço|benefício|programa"),
+ (10,r"interdi|bloquei|desvio|trânsito|tráfego|trafego|via (?:fechada|interditada)|faixa exclusiva|pista (?:fechada|interditada)|meia pista|retorno fechado"),
+ (10,r"desligamento|falta de (?:água|energia|luz)|sem (?:água|energia|luz)|interrupç|interromp|abastecimento de água|rodízio de água|manutenção (?:na|da) rede|fornecimento de (?:água|energia)"),
+ (8,r"ônibus|metrô|\bBRT\b|linhas? de ônibus|tarifa|passe livre|estacionamento|zona azul|transporte público|rodoviária"),
 ]
+# Mesmo com palavra-chave, não é serviço de rua: conteúdo online, palestra, show...
+NAO_UTILIDADE=r"youtube|\bonline\b|ao vivo|\blive\b|webinar|videoconfer|palestra|seminário|encontro virtual|transmissão será|\bshows?\b|festival|exposição|concurso|edital|licitação|audiência pública"
 S=requests.Session()
 S.headers["User-Agent"]="TempoBSB/1.0 (boletim de utilidade publica; https://www.instagram.com/tempobsb/)"
 def norm(s):
@@ -101,6 +99,7 @@ def avaliar(titulo,paras,text,pub_iso,url,fonte,alvo,janela=3000,motivo=None):
     lide=" ".join([p for p in paras if not re.search(r"\d{2}/\d{2}/\d{4}",p)][:2])
     nota=score(titulo) or score(lide)
     if not nota: return fora("sem palavra-chave")
+    if re.search(NAO_UTILIDADE,titulo+" "+lide,re.I): return fora("não é serviço do dia a dia")
     # Exige publicação recente com data identificável, não apenas data do evento.
     pub=data_publicacao(pub_iso,text,janela,alvo if janela>3000 else None)
     if pub is None: return fora("sem data de publicação")
@@ -117,7 +116,7 @@ def avaliar(titulo,paras,text,pub_iso,url,fonte,alvo,janela=3000,motivo=None):
     if detalhe==titulo: detalhe=""
     if not date_match(titulo,alvo) and not detalhe: return fora("data sem frase curta")
     return {"titulo":titulo,"detalhe":detalhe,"fonte":fonte,"url":url,"publicado":str(pub),"data":str(alvo),"score":nota}
-TAVILY_DOMINIOS=["df.gov.br","agenciabrasilia.df.gov.br","neoenergia.com","ccbb.com.br"]
+TAVILY_DOMINIOS=["df.gov.br","agenciabrasilia.df.gov.br","neoenergia.com"]
 def nome_fonte(u):
     h=(urlparse(u).hostname or "").removeprefix("www.")
     mapa={"agenciabrasilia.df.gov.br":"Agência Brasília","saude.df.gov.br":"Saúde DF","detran.df.gov.br":"Detran DF","der.df.gov.br":"DER DF","cultura.df.gov.br":"Cultura DF","semob.df.gov.br":"Semob DF","caesb.df.gov.br":"Caesb","metro.df.gov.br":"Metrô DF","educacao.df.gov.br":"Educação DF","neoenergia.com":"Neoenergia Brasília","ccbb.com.br":"CCBB Brasília"}
@@ -125,10 +124,10 @@ def nome_fonte(u):
 def consultas_tavily(datas):
     a,b=datas[0],datas[-1]
     quando=f"{a.day} de {MESES[a.month-1]}" if a==b else f"de {a.day} de {MESES[a.month-1]} a {b.day} de {MESES[b.month-1]}"
-    return [f"Distrito Federal eventos gratuitos {quando} {a.year}",
-            f"interdição trânsito desvio Brasília DF {quando} {a.year}",
-            f"vacinação mutirão atendimento gratuito DF {quando} {a.year}",
-            f"falta de água desligamento energia DF {quando} {a.year}"]
+    return [f"desligamento programado energia Neoenergia Brasília DF {quando} {a.year}",
+            f"Caesb interrupção abastecimento de água DF {quando} {a.year}",
+            f"interdição desvio trânsito Detran DER Brasília DF {quando} {a.year}",
+            f"ônibus metrô alteração linhas horário DF {quando} {a.year}"]
 def buscar_tavily(datas):
     """Busca pelo Tavily (gratuito): os sites do GDF bloqueiam o servidor do
     GitHub, mas o Tavily lê de fora. Só domínios oficiais da lista."""
@@ -184,7 +183,7 @@ def periodo_edicao(hoje):
 def coletar(alvo, fim=None):
     datas=tuple(alvo+timedelta(days=i) for i in range(((fim or alvo)-alvo).days+1))
     links={}; erros=[]
-    fontes=list(FONTES)+[(n,"https://www."+h+".df.gov.br/") for n,h in [("Trabalho DF","trabalho"),("Educação DF","educacao"),("Esporte DF","esporte"),("Metrô DF","metro"),("Obras DF","so"),("Desenvolvimento Social DF","sedes")]]
+    fontes=list(FONTES)+[(n,"https://www."+h+".df.gov.br/") for n,h in [("Metrô DF","metro"),("Obras DF","so")]]
     cartoes=[]; listagens=[FONTES[0][1]]
     try:
         soup,base=get(FONTES[0][1])
