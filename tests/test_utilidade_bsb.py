@@ -54,6 +54,29 @@ class FiltroTest(unittest.TestCase):
         self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/c", "Agência Brasília", QUARTA))
 
 
+LISTAGEM = """<html><body><main><h2>TODAS AS NOTÍCIAS</h2>
+<div class="card"><a href="/w/brasil-que-acolhe"><h3>Brasil que acolhe: como tornar o turismo mais inclusivo para pessoas neurodivergentes</h3></a>
+<span>08/12/2026 às 11h07 - Atualizado em 08/12/2026 às 11h07</span>
+<p>Encontro online compartilha conhecimentos e práticas para qualificar o atendimento no setor turístico; transmissão será realizada nesta quarta-feira (9) via YouTube</p>
+<a href="/w/brasil-que-acolhe">Ler mais...</a></div>
+<div class="card"><a href="/w/odonto"><h3>DF registra mais de 429 mil atendimentos odontológicos na rede pública de saúde</h3></a>
+<span>08/12/2026 às 10h11 - Atualizado em 08/12/2026 às 10h33</span>
+<p>Dados se referem ao período de abril a outubro deste ano</p>
+<a href="/w/odonto">Ler mais...</a></div>
+</main></body></html>"""
+
+
+class CartoesAgenciaTest(unittest.TestCase):
+    def test_le_titulo_data_e_linha_fina_da_listagem(self):
+        soup = BeautifulSoup(LISTAGEM, "html.parser")
+        achados = u.cartoes_agencia(soup, "https://www.agenciabrasilia.df.gov.br/noticias", QUARTA)
+        self.assertEqual(len(achados), 1)
+        self.assertTrue(achados[0]["titulo"].startswith("Brasil que acolhe"))
+        self.assertEqual(achados[0]["url"], "https://www.agenciabrasilia.df.gov.br/w/brasil-que-acolhe")
+        self.assertEqual(achados[0]["publicado"], "2026-12-08")
+        self.assertIn("quarta-feira (9)", achados[0]["detalhe"])
+
+
 class TavilyTest(unittest.TestCase):
     def resposta(self, resultados):
         r = mock.Mock(status_code=200, text="")

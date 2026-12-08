@@ -154,12 +154,27 @@ def buscar_tavily(datas):
             titulo=norm(x.get("title") or "").split(" - Agência Brasília")[0].split(" | ")[0]
             motivos=[]
             for d in datas:
-                p=avaliar(titulo,linhas,norm(texto),x.get("published_date") or "",u,nome_fonte(u),d,janela=12000,motivo=motivos)
+                p=avaliar(titulo,linhas,norm(texto),x.get("published_date") or "",u,nome_fonte(u),d,janela=200000,motivo=motivos)
                 if p: p["via"]="tavily"; itens.append(p); break
             else:
                 print("  Tavily descartou:",titulo[:90],"|",motivos[-1] if motivos else "?","|",u,flush=True)
     print("Tavily:",len(vistos),"páginas oficiais lidas,",len(itens),"pautas com data confirmada",flush=True)
     return itens,erros
+def cartoes_agencia(soup,base,alvo):
+    """Lê os cartões da listagem /noticias da Agência Brasília (título, data e
+    linha fina já vêm na própria lista, que abre normalmente do GitHub)."""
+    links={norm(a.get_text(" ",strip=True)):urljoin(base,a["href"]).split("#")[0] for a in soup.select("a[href]")}
+    linhas=[norm(l) for l in soup.get_text("\n").splitlines()]
+    linhas=[l for l in linhas if l]
+    achados=[]
+    for i,l in enumerate(linhas):
+        if i==0 or not re.match(r"\d{2}/\d{2}/\d{4}\s+às",l): continue
+        titulo=linhas[i-1]; sub=linhas[i+1] if i+1<len(linhas) and not linhas[i+1].lower().startswith("ler mais") else ""
+        url=links.get(titulo) or next((u for t,u in links.items() if t.startswith(titulo[:60])),base)
+        if not allowed(url): continue
+        p=avaliar(titulo,[sub] if sub else [],l+" "+sub,"",url,"Agência Brasília",alvo)
+        if p: achados.append(p)
+    return achados
 def periodo_edicao(hoje):
     alvo=hoje+timedelta(days=1)
     dias=7 if hoje.weekday()==6 else 2 if hoje.weekday()==4 else 1
@@ -169,21 +184,25 @@ def coletar(alvo, fim=None):
     datas=tuple(alvo+timedelta(days=i) for i in range(((fim or alvo)-alvo).days+1))
     links={}; erros=[]
     fontes=list(FONTES)+[(n,"https://www."+h+".df.gov.br/") for n,h in [("Trabalho DF","trabalho"),("Educação DF","educacao"),("Esporte DF","esporte"),("Metrô DF","metro"),("Obras DF","so"),("Desenvolvimento Social DF","sedes")]]
+    cartoes=[]; listagens=[FONTES[0][1]]
     try:
         soup,base=get(FONTES[0][1])
+        for d in datas: cartoes+=cartoes_agencia(soup,base,d)
         for a in soup.select("a[href]"):
             nome=norm(a.get_text(" ",strip=True))
             u=urljoin(base,a["href"])
             if re.search(r"\bRA\s+[IVXLCDM]+\b",nome,re.I) and allowed(u):
                 fontes.append((nome,u))
             elif re.fullmatch(r"Página\s+[2-6]",nome,re.I) and allowed(u):
-                fontes.append(("Agência Brasília",u))
+                fontes.append(("Agência Brasília",u)); listagens.append(u)
     except Exception as e: erros.append("Diretório RA: "+type(e).__name__)
     def listar(fonte_url):
         fonte,url=fonte_url
         encontrados=[]
         try:
             soup,base=get(url)
+            if url in listagens[1:]:
+                for d in datas: cartoes.extend(cartoes_agencia(soup,base,d))
             for a in soup.select("a[href]"):
                 u=urljoin(base,a["href"]).split("#")[0]
                 txt=norm(a.get_text(" ",strip=True))
@@ -205,16 +224,21 @@ def coletar(alvo, fim=None):
     items=[]
     from concurrent.futures import ThreadPoolExecutor
     tarefas=[(u,f) for f,ls in por_fonte.items() for u,t in sorted(ls,key=lambda x:-score(x[1]))[:(60 if f=="Agência Brasília" else 6)]]
+    falhas_leitura=[]
     def read(item):
         u,f=item
         try:
             soup,base=get(u)
             return next((p for d in datas if (p:=extract(soup,base,f,d))),None)
-        except Exception: return None
+        except Exception as e:
+            falhas_leitura.append(type(e).__name__); return None
     with ThreadPoolExecutor(max_workers=8) as ex:
         for p in ex.map(read,tarefas):
             if p: items.append(p)
-    print("Leitura direta:",len(items),"pautas com data confirmada",flush=True)
+    print("Leitura direta:",len(tarefas),"notícias abertas,",len(falhas_leitura),"com erro",sorted(set(falhas_leitura)),"->",len(items),"pautas",flush=True)
+    print("Cartões da Agência Brasília:",len(cartoes),"pautas com data confirmada",flush=True)
+    urls={p["url"] for p in items}
+    items+=[p for p in cartoes if p["url"] not in urls]
     extra,erros_t=buscar_tavily(datas); erros+=erros_t
     urls={p["url"] for p in items}
     items+=[p for p in extra if p["url"] not in urls]
