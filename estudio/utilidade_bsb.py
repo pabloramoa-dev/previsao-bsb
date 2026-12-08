@@ -1,7 +1,7 @@
 """Quadro diário: fontes públicas, data explícita, sem inventar pautas."""
 import os, re, json, sys, subprocess, unicodedata
 from pathlib import Path
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from urllib.parse import urljoin, urlparse
 import requests
@@ -26,7 +26,7 @@ FONTES=[
 ]
 CATEGORIAS=[
  (10,r"interdi|bloque|desvio|trânsito|trafego|tráfego"),
- (10,r"desligamento|abastecimento|falta de (?:água|energia)|sem água"),
+ (10,r"desligamento|abastecimento|falta de (?:água|energia)|sem (?:água|energia|luz)|interrup|rodízio de água"),
  (9,r"vacina|mutirão|atendimento|saúde|testagem"),
  (8,r"ônibus|metrô|transporte"),
  (7,r"vaga|emprego|inscri|curso|matrícula"),
@@ -52,7 +52,14 @@ def date_match(t,d):
     mes=MESES[d.month-1]
     # Datas explícitas; não confundir uma notícia antiga com o dia-alvo.
     pat=rf"(?<!\d){d.day:02d}/{d.month:02d}(?:/{d.year})?(?![/\d])|(?<!\d){d.day}/{d.month}(?:/{d.year})?(?![/\d])|(?<!\d){d.day}\s+de\s+{mes}\b"
-    return bool(re.search(pat,t,re.I) or re.search(rf"\b{DIAS[d.weekday()]}(?:-feira)?\s*\(\s*{d.day}\s*\)",t,re.I))
+    if re.search(pat,t,re.I) or re.search(rf"\b{DIAS[d.weekday()]}(?:-feira)?\s*\(\s*{d.day}\s*\)",t,re.I):
+        return True
+    # Intervalos: "entre os dias 09 e 15 de dezembro", "de 9 a 15 de dezembro", "9 a 15/12".
+    for a,b in re.findall(rf"(?<!\d)(\d{{1,2}})\s*(?:e|a|até|ao)\s*(\d{{1,2}})\s+de\s+{mes}\b",t,re.I):
+        if int(a)<=d.day<=int(b): return True
+    for a,b in re.findall(rf"(?<!\d)(\d{{1,2}})\s*(?:e|a|até|ao)\s*(\d{{1,2}})/0?{d.month}(?![\d])",t,re.I):
+        if int(a)<=d.day<=int(b): return True
+    return False
 def extract(soup,url,fonte,alvo):
     h=soup.select_one("h1")
     if not h: return None
@@ -62,7 +69,7 @@ def extract(soup,url,fonte,alvo):
     text=norm(root.get_text(" ",strip=True))
     meta=soup.select_one('meta[property="article:published_time"]')
     return avaliar(titulo,paras,text,meta.get("content","") if meta else "",url,fonte,alvo)
-def data_publicacao(iso,text,janela=3000):
+def data_publicacao(iso,text,janela=3000,alvo=None):
     if iso:
         try: return datetime.fromisoformat(iso.strip().replace("Z","+00:00")).date()
         except ValueError:
@@ -71,7 +78,17 @@ def data_publicacao(iso,text,janela=3000):
     for s in re.findall(r"(?<!\d)(\d{2}/\d{2}/\d{4})\s*(?:às| - |Atualizado)",text[:janela],re.I)[:1]:
         try: return datetime.strptime(s,"%d/%m/%Y").date()
         except ValueError: pass
-    return None
+    if alvo is None: return None
+    # Texto do Tavily (sem HTML): usa a data dd/mm/aaaa mais recente que não seja
+    # futura em relação ao dia-alvo — é a data de publicação/atualização da página.
+    achadas=[]
+    for s in re.findall(r"(?<!\d)(\d{1,2}/\d{1,2}/\d{4})(?![\d/])",text[:janela]):
+        try: achadas.append(datetime.strptime(s,"%d/%m/%Y").date())
+        except ValueError: pass
+    for dd,mm,aa in re.findall(r"(?<!\d)(\d{1,2})\s+de\s+("+"|".join(MESES)+r")\s+de\s+(\d{4})",text[:janela],re.I):
+        achadas.append(date(int(aa),MESES.index(mm.lower())+1,int(dd)))
+    validas=[x for x in achadas if x<alvo]
+    return max(validas) if validas else None
 def avaliar(titulo,paras,text,pub_iso,url,fonte,alvo,janela=3000,motivo=None):
     titulo=norm(titulo)
     def fora(m):
@@ -85,7 +102,7 @@ def avaliar(titulo,paras,text,pub_iso,url,fonte,alvo,janela=3000,motivo=None):
     nota=score(titulo) or score(lide)
     if not nota: return fora("sem palavra-chave")
     # Exige publicação recente com data identificável, não apenas data do evento.
-    pub=data_publicacao(pub_iso,text,janela)
+    pub=data_publicacao(pub_iso,text,janela,alvo if janela>3000 else None)
     if pub is None: return fora("sem data de publicação")
     if not 0 <= (alvo-pub).days <= 10: return fora("publicada em "+str(pub))
     # Exige data do serviço/evento, excluindo data de publicação e atualização.
@@ -121,10 +138,10 @@ def buscar_tavily(datas):
     for q in consultas_tavily(datas):
         try:
             r=requests.post("https://api.tavily.com/search",json={"api_key":chave,"query":q,"max_results":10,
-                "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic","country":"brazil"},timeout=60)
+                "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic","country":"brazil","time_range":"month"},timeout=60)
             if r.status_code==400 and "country" in r.text:
                 r=requests.post("https://api.tavily.com/search",json={"api_key":chave,"query":q,"max_results":10,
-                    "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic"},timeout=60)
+                    "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic","time_range":"month"},timeout=60)
             r.raise_for_status()
         except Exception as e:
             erros.append("Tavily: "+type(e).__name__); continue

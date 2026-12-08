@@ -88,6 +88,37 @@ class TavilyTest(unittest.TestCase):
         enviado = post.call_args.kwargs["json"]
         self.assertIn("df.gov.br", enviado["include_domains"])
 
+    def test_intervalo_de_dias_e_data_solta_no_texto(self):
+        neo = {
+            "url": "https://www.neoenergia.com/web/brasilia/w/neoenergia-realiza-servicos-entre-os-dias-09-e-15-de-dezembro",
+            "title": "Neoenergia realiza serviços de melhoria e de modernização na rede elétrica do DF entre os dias 09 e 15 de dezembro",
+            "raw_content": "Menu Início Imprensa\n05/12/2026\n"
+                           "A Neoenergia Brasília fará desligamentos programados entre os dias 09 e 15 de dezembro "
+                           "em Ceilândia, Taguatinga e Sobradinho para manutenção da rede.\n"
+                           "Consulte os horários por região no site da distribuidora.",
+        }
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "teste"}), \
+             mock.patch.object(u.requests, "post", return_value=self.resposta([neo])):
+            itens, _ = u.buscar_tavily((QUARTA,))
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["fonte"], "Neoenergia Brasília")
+        self.assertEqual(itens[0]["publicado"], "2026-12-05")
+
+    def test_intervalo_que_nao_inclui_o_dia(self):
+        self.assertFalse(u.date_match("desligamentos entre os dias 02 e 07 de dezembro", QUARTA))
+        self.assertTrue(u.date_match("obras de 8 a 12 de dezembro", QUARTA))
+
+    def test_pagina_antiga_sem_data_recente_fica_fora(self):
+        velha = {
+            "url": "https://www.agenciabrasilia.df.gov.br/w/quatro-regioes-sem-energia",
+            "title": "Quatro regiões do Distrito Federal ficam sem energia nesta quarta-feira (9)",
+            "raw_content": "Publicado 08/09/2025\nQuatro regiões ficam sem energia nesta quarta-feira (9).",
+        }
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "teste"}), \
+             mock.patch.object(u.requests, "post", return_value=self.resposta([velha])):
+            itens, _ = u.buscar_tavily((QUARTA,))
+        self.assertEqual(itens, [])
+
     def test_falha_do_tavily_vira_aviso(self):
         with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "teste"}), \
              mock.patch.object(u.requests, "post", side_effect=u.requests.ConnectionError()):
