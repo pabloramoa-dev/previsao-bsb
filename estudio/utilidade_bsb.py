@@ -269,6 +269,8 @@ def main():
     if not pautas:
         print("Sem avisos verificáveis para o período. Não publicar edição vazia.")
         return
+    for i,p in enumerate(pautas,1):
+        print(f"PAUTA {i}: [{p['data']}] {p['titulo']} | {p['detalhe']} | {p['fonte']} | {p['url']}",flush=True)
     cidades=g.coletar(alvo,hoje,"noite")
     g.coletar=lambda *a:cidades
     original=g.compor
@@ -307,4 +309,5 @@ def main():
     legenda=f"{titulo_edicao.title()} | Brasília | {periodo}\n"+"\n".join(f"{i+1}. {datetime.fromisoformat(p['data']):%d/%m}: {p['titulo']} — {p['fonte']}\n{p['url']}" for i,p in enumerate(pautas))+"\nSiga @tempobsb e compartilhe. Qual é a sua região?\n#TempoBSB #Brasilia #DF"
     if len(legenda)>2200: raise RuntimeError("Legenda acima do limite; não publicar")
     (out/"LEGENDA.txt").write_text(legenda,encoding="utf-8")
+    print("LEGENDA:\n"+legenda,flush=True)
 if __name__=="__main__": main()
