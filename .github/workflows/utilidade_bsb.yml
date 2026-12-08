@@ -41,14 +41,23 @@ jobs:
       - name: Instalar FFmpeg e dependências do Kokoro
         timeout-minutes: 15
         run: |
-          # O apt-get update chegou a travar 8+ min no runner; tempo-limite e novas tentativas.
-          APT="-o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=2"
-          for i in 1 2 3; do
-            timeout 180 sudo apt-get $APT update -qq && \
-            timeout 300 sudo apt-get $APT install -y -qq --no-install-recommends ffmpeg espeak-ng libsndfile1 fonts-dejavu-core && break
-            echo "Tentativa $i do apt falhou; repetindo"; sleep 10
+          # O espelho do apt travou várias vezes; tenta 2x com tempo-limite e,
+          # se falhar, usa o FFmpeg estático do GitHub (BtbN). O Kokoro traz o
+          # espeak-ng pelo pip (espeakng-loader) e o soundfile traz a libsndfile.
+          APT="-o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 -o Acquire::Retries=1"
+          ok=0
+          for i in 1 2; do
+            if timeout 150 sudo apt-get $APT update -qq && \
+               timeout 240 sudo apt-get $APT install -y -qq --no-install-recommends ffmpeg espeak-ng libsndfile1 fonts-dejavu-core; then ok=1; break; fi
+            echo "Tentativa $i do apt falhou"; sleep 5
           done
-          command -v ffmpeg >/dev/null && command -v espeak-ng >/dev/null
+          if [ "$ok" != 1 ] && ! command -v ffmpeg >/dev/null; then
+            echo "::warning title=apt indisponível::usando FFmpeg estático"
+            curl -fsSL --retry 3 -o /tmp/ffmpeg.tar.xz https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz
+            mkdir -p /tmp/ffmpeg && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg --strip-components=1
+            sudo cp /tmp/ffmpeg/bin/ffmpeg /tmp/ffmpeg/bin/ffprobe /usr/local/bin/
+          fi
+          ffmpeg -version | head -1
           pip install "numpy>=1.26,<3" "kokoro-onnx" "soundfile" requests beautifulsoup4
       - name: Instalar HyperFrames exatamente como no Previsão RJ
         run: |
