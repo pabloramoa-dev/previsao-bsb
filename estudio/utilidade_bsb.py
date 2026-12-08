@@ -1,5 +1,5 @@
 """Quadro diário: fontes públicas, data explícita, sem inventar pautas."""
-import re, json, sys, subprocess, unicodedata
+import os, re, json, sys, subprocess, unicodedata
 from pathlib import Path
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -30,7 +30,7 @@ CATEGORIAS=[
  (9,r"vacina|mutirão|atendimento|saúde|testagem"),
  (8,r"ônibus|metrô|transporte"),
  (7,r"vaga|emprego|inscri|curso|matrícula"),
- (6,r"evento|gratuit|feira|show|festival|lazer|esporte|adoção|castração"),
+ (6,r"evento|gratuit|(?<!-)\bfeiras?\b|\bshows?\b|festival|lazer|esporte|adoção|castração"),
  (5,r"obra|serviço|benefício|programa"),
 ]
 S=requests.Session()
@@ -57,22 +57,32 @@ def extract(soup,url,fonte,alvo):
     h=soup.select_one("h1")
     if not h: return None
     titulo=norm(h.get_text(" ",strip=True))
-    if not 15<=len(titulo)<=200 or not score(titulo): return None
     root=soup.select_one("article") or soup.select_one("main") or soup
-    paras=[norm(p.get_text(" ",strip=True)) for p in root.select("p,li")]
-    paras=[p for p in paras if 30<=len(p)<=700]
-    # Exige publicação recente com data identificável, não apenas data do evento.
+    paras=[norm(p.get_text(" ",strip=True)) for p in root.select("p,li,h2")]
     text=norm(root.get_text(" ",strip=True))
-    dates=re.findall(r"(?<!\d)(\d{2}/\d{2}/\d{4})\s*(?:às| - |Atualizado)",text[:3000],re.I)
     meta=soup.select_one('meta[property="article:published_time"]')
-    pub=None
-    if meta:
-        try: pub=datetime.fromisoformat(meta.get("content","").replace("Z","+00:00")).date()
-        except ValueError: pass
-    if pub is None:
-        for s in dates[:1]:
-            try: pub=datetime.strptime(s,"%d/%m/%Y").date()
+    return avaliar(titulo,paras,text,meta.get("content","") if meta else "",url,fonte,alvo)
+def data_publicacao(iso,text):
+    if iso:
+        try: return datetime.fromisoformat(iso.strip().replace("Z","+00:00")).date()
+        except ValueError:
+            try: return datetime.strptime(iso.strip()[:25],"%a, %d %b %Y %H:%M:%S").date()
             except ValueError: pass
+    for s in re.findall(r"(?<!\d)(\d{2}/\d{2}/\d{4})\s*(?:às| - |Atualizado)",text[:3000],re.I)[:1]:
+        try: return datetime.strptime(s,"%d/%m/%Y").date()
+        except ValueError: pass
+    return None
+def avaliar(titulo,paras,text,pub_iso,url,fonte,alvo):
+    titulo=norm(titulo)
+    if not 15<=len(titulo)<=200: return None
+    paras=[p for p in paras if 30<=len(p)<=700 and p!=titulo]
+    # Palavra-chave no título OU no subtítulo/lide: muitas notícias de serviço
+    # têm título genérico e o "o quê" aparece só na linha fina.
+    lide=" ".join([p for p in paras if not re.search(r"\d{2}/\d{2}/\d{4}",p)][:2])
+    nota=score(titulo) or score(lide)
+    if not nota: return None
+    # Exige publicação recente com data identificável, não apenas data do evento.
+    pub=data_publicacao(pub_iso,text)
     if pub is None or not 0 <= (alvo-pub).days <= 10: return None
     # Exige data do serviço/evento, excluindo data de publicação e atualização.
     candidates=[p for p in [titulo]+paras if date_match(p,alvo) and not re.search(r"atualizado em|publicado em|publicação:",p,re.I)]
@@ -81,11 +91,51 @@ def extract(soup,url,fonte,alvo):
     if not valid: return None
     detalhe=next((p for p in valid if p!=titulo),titulo)
     # Use somente título oficial e frase curta comprovada; não recorte no meio.
-    frases=re.split(r"(?<=[.!?])\s+",detalhe)
+    frases=re.split(r"(?<=[.!?;])\s+",detalhe)
     detalhe=next((p for p in frases if date_match(p,alvo) and len(p)<=220), "")
     if detalhe==titulo: detalhe=""
     if not date_match(titulo,alvo) and not detalhe: return None
-    return {"titulo":titulo,"detalhe":detalhe,"fonte":fonte,"url":url,"publicado":str(pub),"data":str(alvo),"score":score(titulo)}
+    return {"titulo":titulo,"detalhe":detalhe,"fonte":fonte,"url":url,"publicado":str(pub),"data":str(alvo),"score":nota}
+TAVILY_DOMINIOS=["df.gov.br","agenciabrasilia.df.gov.br","neoenergia.com","ccbb.com.br"]
+def nome_fonte(u):
+    h=(urlparse(u).hostname or "").removeprefix("www.")
+    mapa={"agenciabrasilia.df.gov.br":"Agência Brasília","saude.df.gov.br":"Saúde DF","detran.df.gov.br":"Detran DF","der.df.gov.br":"DER DF","cultura.df.gov.br":"Cultura DF","semob.df.gov.br":"Semob DF","caesb.df.gov.br":"Caesb","metro.df.gov.br":"Metrô DF","educacao.df.gov.br":"Educação DF","neoenergia.com":"Neoenergia Brasília","ccbb.com.br":"CCBB Brasília"}
+    return mapa.get(h,"GDF")
+def consultas_tavily(datas):
+    a,b=datas[0],datas[-1]
+    quando=f"{a.day} de {MESES[a.month-1]}" if a==b else f"de {a.day} de {MESES[a.month-1]} a {b.day} de {MESES[b.month-1]}"
+    return [f"Distrito Federal eventos gratuitos {quando} {a.year}",
+            f"interdição trânsito desvio Brasília DF {quando} {a.year}",
+            f"vacinação mutirão atendimento gratuito DF {quando} {a.year}",
+            f"falta de água desligamento energia DF {quando} {a.year}"]
+def buscar_tavily(datas):
+    """Busca pelo Tavily (gratuito): os sites do GDF bloqueiam o servidor do
+    GitHub, mas o Tavily lê de fora. Só domínios oficiais da lista."""
+    chave=os.environ.get("TAVILY_API_KEY","").strip()
+    if not chave: return [],["Tavily: sem TAVILY_API_KEY"]
+    itens=[]; erros=[]; vistos=set()
+    for q in consultas_tavily(datas):
+        try:
+            r=requests.post("https://api.tavily.com/search",json={"api_key":chave,"query":q,"max_results":10,
+                "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic","country":"brazil"},timeout=60)
+            if r.status_code==400 and "country" in r.text:
+                r=requests.post("https://api.tavily.com/search",json={"api_key":chave,"query":q,"max_results":10,
+                    "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic"},timeout=60)
+            r.raise_for_status()
+        except Exception as e:
+            erros.append("Tavily: "+type(e).__name__); continue
+        for x in r.json().get("results",[]):
+            u=(x.get("url") or "").split("#")[0]
+            if not allowed(u) or u in vistos: continue
+            vistos.add(u)
+            texto=x.get("raw_content") or x.get("content") or ""
+            linhas=[norm(re.sub(r"[#*_>\[\]]+"," ",l)) for l in texto.splitlines()]
+            titulo=norm(x.get("title") or "").split(" - Agência Brasília")[0].split(" | ")[0]
+            for d in datas:
+                p=avaliar(titulo,linhas,norm(texto),x.get("published_date") or "",u,nome_fonte(u),d)
+                if p: p["via"]="tavily"; itens.append(p); break
+    print("Tavily:",len(vistos),"páginas oficiais lidas,",len(itens),"pautas com data confirmada",flush=True)
+    return itens,erros
 def periodo_edicao(hoje):
     alvo=hoje+timedelta(days=1)
     dias=7 if hoje.weekday()==6 else 2 if hoje.weekday()==4 else 1
@@ -139,6 +189,10 @@ def coletar(alvo, fim=None):
     with ThreadPoolExecutor(max_workers=8) as ex:
         for p in ex.map(read,tarefas):
             if p: items.append(p)
+    print("Leitura direta:",len(items),"pautas com data confirmada",flush=True)
+    extra,erros_t=buscar_tavily(datas); erros+=erros_t
+    urls={p["url"] for p in items}
+    items+=[p for p in extra if p["url"] not in urls]
     out=[]; seen=set()
     for p in sorted(items,key=lambda x:-x["score"]):
         key=re.sub(r"\W+","",p["titulo"].lower())

@@ -1,0 +1,100 @@
+"""Filtro de pautas do 'Brasília em 60 segundos' e busca pelo Tavily."""
+import os
+import sys
+import unittest
+from datetime import date
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from bs4 import BeautifulSoup  # noqa: E402
+
+from estudio import utilidade_bsb as u  # noqa: E402
+
+QUARTA = date(2026, 12, 9)
+
+
+def pagina(titulo, lide, corpo, publicado="08/12/2026 às 11h07"):
+    return BeautifulSoup(
+        f"<html><body><article><h1>{titulo}</h1><p>{publicado} - Atualizado em {publicado}</p>"
+        f"<h2>{lide}</h2><p>{corpo}</p></article></body></html>", "html.parser")
+
+
+class FiltroTest(unittest.TestCase):
+    def test_palavra_chave_no_subtitulo_agora_vale(self):
+        soup = pagina(
+            "Brasil que acolhe: como tornar o turismo mais inclusivo para pessoas neurodivergentes",
+            "Encontro online compartilha práticas para qualificar o atendimento no setor turístico; "
+            "transmissão será realizada nesta quarta-feira (9) via YouTube",
+            "O encontro é gratuito e aberto ao público interessado em acessibilidade.")
+        p = u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/brasil-que-acolhe", "Agência Brasília", QUARTA)
+        self.assertIsNotNone(p)
+        self.assertIn("quarta-feira (9)", p["detalhe"])
+
+    def test_sem_data_do_evento_continua_fora(self):
+        soup = pagina("DF registra mais de 429 mil atendimentos odontológicos na rede pública",
+                      "Dados se referem ao período de abril a outubro deste ano",
+                      "SES-DF oferece atendimento em UBSs e centros especializados.")
+        self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/x", "Agência Brasília", QUARTA))
+
+    def test_sem_palavra_chave_continua_fora(self):
+        soup = pagina("Definição dos potes da Copa do Mundo Feminina de 2027 marca nova etapa",
+                      "Brasília receberá sete partidas; sorteio será realizado nesta quarta-feira (9)",
+                      "A cerimônia acontece no Rio de Janeiro.")
+        self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/y", "Agência Brasília", QUARTA))
+
+    def test_noticia_antiga_continua_fora(self):
+        soup = pagina("Feira gratuita de adoção de animais em Taguatinga",
+                      "Evento acontece no dia 9 de dezembro", "Entrada gratuita.", publicado="10/11/2026 às 10h00")
+        self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/z", "Agência Brasília", QUARTA))
+
+    def test_evento_cancelado_continua_fora(self):
+        soup = pagina("Show gratuito na Esplanada é cancelado",
+                      "Apresentação marcada para quarta-feira (9) foi cancelada pela organização", "x" * 40)
+        self.assertIsNone(u.extract(soup, "https://www.agenciabrasilia.df.gov.br/w/c", "Agência Brasília", QUARTA))
+
+
+class TavilyTest(unittest.TestCase):
+    def resposta(self, resultados):
+        r = mock.Mock(status_code=200, text="")
+        r.json.return_value = {"results": resultados}
+        r.raise_for_status = mock.Mock()
+        return r
+
+    def test_sem_chave_nao_quebra(self):
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": ""}):
+            itens, erros = u.buscar_tavily((QUARTA,))
+        self.assertEqual(itens, [])
+        self.assertTrue(erros)
+
+    def test_aceita_so_dominio_oficial_com_data(self):
+        oficial = {
+            "url": "https://www.saude.df.gov.br/w/mutirao-vacinacao",
+            "title": "Mutirão de vacinação em Ceilândia - Agência Brasília",
+            "published_date": "2026-12-07T15:00:00Z",
+            "raw_content": "# Mutirão de vacinação em Ceilândia\n"
+                           "A ação acontece nesta quarta-feira (9), das 8h às 17h, na UBS 5 de Ceilândia.\n"
+                           "Basta levar documento com foto e cartão de vacina.",
+        }
+        de_fora = dict(oficial, url="https://www.metropoles.com/df/mutirao")
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "teste"}), \
+             mock.patch.object(u.requests, "post", return_value=self.resposta([oficial, de_fora])) as post:
+            itens, erros = u.buscar_tavily((QUARTA,))
+        self.assertEqual(erros, [])
+        self.assertEqual(len(itens), 1)
+        self.assertEqual(itens[0]["fonte"], "Saúde DF")
+        self.assertEqual(itens[0]["titulo"], "Mutirão de vacinação em Ceilândia")
+        self.assertIn("quarta-feira (9)", itens[0]["detalhe"])
+        enviado = post.call_args.kwargs["json"]
+        self.assertIn("df.gov.br", enviado["include_domains"])
+
+    def test_falha_do_tavily_vira_aviso(self):
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "teste"}), \
+             mock.patch.object(u.requests, "post", side_effect=u.requests.ConnectionError()):
+            itens, erros = u.buscar_tavily((QUARTA,))
+        self.assertEqual(itens, [])
+        self.assertTrue(all(e.startswith("Tavily") for e in erros))
+
+
+if __name__ == "__main__":
+    unittest.main()

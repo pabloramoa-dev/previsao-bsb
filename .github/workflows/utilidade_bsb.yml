@@ -11,7 +11,7 @@ on:
         default: false
   push:
     branches: [main]
-    paths: ['.github/workflows/utilidade_bsb.yml', 'estudio/utilidade_bsb.py', 'publicador/utilidade_bsb.py']
+    paths: ['.github/workflows/utilidade_bsb.yml', 'estudio/utilidade_bsb.py', 'publicador/utilidade_bsb.py', 'tests/test_utilidade_bsb.py']
 permissions:
   contents: write
 concurrency:
@@ -37,7 +37,7 @@ jobs:
           cache: npm
           cache-dependency-path: video/package-lock.json
       - name: Testar rodízio das 35 regiões administrativas
-        run: python -m unittest discover -s tests -p "test_rodizio_bsb.py" -v
+        run: python -m unittest discover -s tests -p "test_rodizio_bsb.py" -v && pip install -q requests beautifulsoup4 && python -m unittest tests.test_utilidade_bsb -v
       - name: Instalar FFmpeg e dependências do Kokoro
         run: |
           sudo apt-get update -qq
@@ -67,6 +67,8 @@ jobs:
           p.write_text(s.replace(a,b))
           PY
       - name: Pesquisar e renderizar com Bia e Bira
+        env:
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
         run: python -m estudio.utilidade_bsb
       - name: QA e validação de duração e áudio
         id: qa
@@ -75,7 +77,11 @@ jobs:
           import json, os, subprocess
           from pathlib import Path
           dados=json.loads(Path("output/FONTES.json").read_text())
+          falhas=dados.get("falhas_fontes",[])
+          if any(f.startswith("Tavily") for f in falhas) or len(falhas)>=10:
+              print("::warning title=Fontes da agenda BSB::"+str(len(falhas))+" fontes falharam: "+"; ".join(falhas)[:900])
           if not dados["pautas"]:
+              print("::warning title=Agenda BSB sem pauta::Nenhum aviso com data confirmada para "+dados["alvo"]+"; nada será publicado.")
               print("Sem informação confirmada; nada será publicado.")
               with open(os.environ["GITHUB_OUTPUT"],"a") as f: f.write("pronto=false\n")
               raise SystemExit(0)

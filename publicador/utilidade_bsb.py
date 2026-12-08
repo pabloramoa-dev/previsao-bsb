@@ -46,8 +46,10 @@ def main():
                 if _norm(m.get("caption"))==_norm(caption):
                     raise RuntimeError("Legenda idêntica já publicada")
                 ts=m.get("timestamp")
-                if ts and datetime.now(TZ)-datetime.fromisoformat(ts)<timedelta(hours=2):
-                    raise RuntimeError("Outro Reel publicado há menos de duas horas; preservar intervalo")
+                # A Bia publica às 18h e esta edição às 20h: um limite de 2h exatas
+                # bloqueava a edição sempre que o Reel da Bia saía um minuto depois.
+                if ts and datetime.now(TZ)-datetime.fromisoformat(ts.replace("+0000","+00:00"))<timedelta(minutes=90):
+                    raise RuntimeError("Outro Reel publicado há menos de 90 minutos; preservar intervalo")
         state={"status":"reserved","date":dia,"target":alvo,"run":os.environ["GITHUB_RUN_ID"],"kind":kind}
         sha=None
         def save():
