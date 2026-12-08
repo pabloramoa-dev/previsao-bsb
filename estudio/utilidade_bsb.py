@@ -171,6 +171,7 @@ def cartoes_agencia(soup,base,alvo):
         if i==0 or not re.match(r"\d{2}/\d{2}/\d{4}\s+às",l): continue
         titulo=linhas[i-1]; sub=linhas[i+1] if i+1<len(linhas) and not linhas[i+1].lower().startswith("ler mais") else ""
         url=links.get(titulo) or next((u for t,u in links.items() if t.startswith(titulo[:60])),base)
+        if "/w/" in urlparse(url).path: url=url.split("?")[0]  # tira ?redirect=/noticias da legenda
         if not allowed(url): continue
         p=avaliar(titulo,[sub] if sub else [],l+" "+sub,"",url,"Agência Brasília",alvo)
         if p: achados.append(p)
