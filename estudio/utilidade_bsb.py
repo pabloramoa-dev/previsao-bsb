@@ -62,39 +62,43 @@ def extract(soup,url,fonte,alvo):
     text=norm(root.get_text(" ",strip=True))
     meta=soup.select_one('meta[property="article:published_time"]')
     return avaliar(titulo,paras,text,meta.get("content","") if meta else "",url,fonte,alvo)
-def data_publicacao(iso,text):
+def data_publicacao(iso,text,janela=3000):
     if iso:
         try: return datetime.fromisoformat(iso.strip().replace("Z","+00:00")).date()
         except ValueError:
             try: return datetime.strptime(iso.strip()[:25],"%a, %d %b %Y %H:%M:%S").date()
             except ValueError: pass
-    for s in re.findall(r"(?<!\d)(\d{2}/\d{2}/\d{4})\s*(?:às| - |Atualizado)",text[:3000],re.I)[:1]:
+    for s in re.findall(r"(?<!\d)(\d{2}/\d{2}/\d{4})\s*(?:às| - |Atualizado)",text[:janela],re.I)[:1]:
         try: return datetime.strptime(s,"%d/%m/%Y").date()
         except ValueError: pass
     return None
-def avaliar(titulo,paras,text,pub_iso,url,fonte,alvo):
+def avaliar(titulo,paras,text,pub_iso,url,fonte,alvo,janela=3000,motivo=None):
     titulo=norm(titulo)
-    if not 15<=len(titulo)<=200: return None
+    def fora(m):
+        if motivo is not None: motivo.append(m)
+        return None
+    if not 15<=len(titulo)<=200: return fora("título")
     paras=[p for p in paras if 30<=len(p)<=700 and p!=titulo]
     # Palavra-chave no título OU no subtítulo/lide: muitas notícias de serviço
     # têm título genérico e o "o quê" aparece só na linha fina.
     lide=" ".join([p for p in paras if not re.search(r"\d{2}/\d{2}/\d{4}",p)][:2])
     nota=score(titulo) or score(lide)
-    if not nota: return None
+    if not nota: return fora("sem palavra-chave")
     # Exige publicação recente com data identificável, não apenas data do evento.
-    pub=data_publicacao(pub_iso,text)
-    if pub is None or not 0 <= (alvo-pub).days <= 10: return None
+    pub=data_publicacao(pub_iso,text,janela)
+    if pub is None: return fora("sem data de publicação")
+    if not 0 <= (alvo-pub).days <= 10: return fora("publicada em "+str(pub))
     # Exige data do serviço/evento, excluindo data de publicação e atualização.
     candidates=[p for p in [titulo]+paras if date_match(p,alvo) and not re.search(r"atualizado em|publicado em|publicação:",p,re.I)]
-    if not candidates: return None
+    if not candidates: return fora("não cita "+f"{alvo:%d/%m}")
     valid=[p for p in candidates if not re.search(r"cancelad|suspens[oa]|adiad|encerrad[oa] no dia anterior",p,re.I)]
-    if not valid: return None
+    if not valid: return fora("cancelado/adiado")
     detalhe=next((p for p in valid if p!=titulo),titulo)
     # Use somente título oficial e frase curta comprovada; não recorte no meio.
     frases=re.split(r"(?<=[.!?;])\s+",detalhe)
     detalhe=next((p for p in frases if date_match(p,alvo) and len(p)<=220), "")
     if detalhe==titulo: detalhe=""
-    if not date_match(titulo,alvo) and not detalhe: return None
+    if not date_match(titulo,alvo) and not detalhe: return fora("data sem frase curta")
     return {"titulo":titulo,"detalhe":detalhe,"fonte":fonte,"url":url,"publicado":str(pub),"data":str(alvo),"score":nota}
 TAVILY_DOMINIOS=["df.gov.br","agenciabrasilia.df.gov.br","neoenergia.com","ccbb.com.br"]
 def nome_fonte(u):
@@ -131,9 +135,12 @@ def buscar_tavily(datas):
             texto=x.get("raw_content") or x.get("content") or ""
             linhas=[norm(re.sub(r"[#*_>\[\]]+"," ",l)) for l in texto.splitlines()]
             titulo=norm(x.get("title") or "").split(" - Agência Brasília")[0].split(" | ")[0]
+            motivos=[]
             for d in datas:
-                p=avaliar(titulo,linhas,norm(texto),x.get("published_date") or "",u,nome_fonte(u),d)
+                p=avaliar(titulo,linhas,norm(texto),x.get("published_date") or "",u,nome_fonte(u),d,janela=12000,motivo=motivos)
                 if p: p["via"]="tavily"; itens.append(p); break
+            else:
+                print("  Tavily descartou:",titulo[:90],"|",motivos[-1] if motivos else "?","|",u,flush=True)
     print("Tavily:",len(vistos),"páginas oficiais lidas,",len(itens),"pautas com data confirmada",flush=True)
     return itens,erros
 def periodo_edicao(hoje):
@@ -163,7 +170,8 @@ def coletar(alvo, fim=None):
             for a in soup.select("a[href]"):
                 u=urljoin(base,a["href"]).split("#")[0]
                 txt=norm(a.get_text(" ",strip=True))
-                if allowed(u) and 18<=len(txt)<=220 and score(txt) and u!=base:
+                noticia_ab=fonte=="Agência Brasília" and "/w/" in urlparse(u).path
+                if allowed(u) and 18<=len(txt)<=220 and (score(txt) or noticia_ab) and u!=base:
                     if "/w/" in urlparse(u).path: u=u.split("?")[0]
                     encontrados.append((u,fonte,txt))
         except Exception as e: return [],fonte+": "+type(e).__name__
