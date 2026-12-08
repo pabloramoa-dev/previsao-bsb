@@ -410,5 +410,20 @@
       "duracao_s": 33.55,
       "turno": "noite"
     }
+  },
+  "2026-12-08:manha": {
+    "status": "publicado",
+    "media_id": "17984664507137351",
+    "permalink": "https://www.instagram.com/reel/Dgroc4oA4W3/",
+    "timestamp": "2026-12-08T09:00:32+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-08T06:00:42-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Riacho Fundo: previsão de 20,8 milímetros de chuva hoje.",
+      "tema": "chuva",
+      "duracao_s": 31.85,
+      "turno": "manha"
+    }
   }
 }
