@@ -1,7 +1,7 @@
 name: Brasília em 60 segundos — utilidade pública 20h
 on:
   schedule:
-    - cron: '7 22 * * *' # 19:07 BRT: preparação
+    - cron: '7 22 * * *' # 19:07 BRT: preparação (reserva; o disparo principal vem do cron-job.org às 19h05)
     - cron: '37 23 * * *' # 20:37 BRT: recuperação se pendente
   workflow_dispatch:
     inputs:
@@ -106,7 +106,7 @@ jobs:
           path: output/
           retention-days: 7
       - name: Aguardar horário de publicação
-        if: steps.qa.outputs.pronto == 'true' && vars.BSB_UTILIDADE_APROVADA == 'true' && (github.event_name == 'schedule' || (github.event_name == 'push' && vars.BSB_AUTO_PUBLISH == 'true' && contains(github.event.head_commit.message, '[publicar-utilidade-bsb]')))
+        if: steps.qa.outputs.pronto == 'true' && vars.BSB_UTILIDADE_APROVADA == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publicar) || (github.event_name == 'push' && vars.BSB_AUTO_PUBLISH == 'true' && contains(github.event.head_commit.message, '[publicar-utilidade-bsb]')))
         run: python -m publicador.aguardar_horario publicar --alvo 20:00
       - name: Publicar Reel e dois Stories
         if: steps.qa.outputs.pronto == 'true' && vars.BSB_UTILIDADE_APROVADA == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publicar) || (github.event_name == 'push' && vars.BSB_AUTO_PUBLISH == 'true' && contains(github.event.head_commit.message, '[publicar-utilidade-bsb]')))
