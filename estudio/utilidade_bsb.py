@@ -161,12 +161,44 @@ def cronograma_neoenergia(texto,alvo,url):
     detalhe="; ".join(f"{regiao_titulo(r)}, {h}, {l}" for r,h,l in itens)
     if len(detalhe)>220: detalhe="; ".join(f"{regiao_titulo(r)}, {h}" for r,h,_ in itens)[:220]
     return {"titulo":titulo,"detalhe":detalhe+".","fonte":"Neoenergia Brasília","url":url,"publicado":"","data":str(alvo),"score":10,"via":"neoenergia"}
+NEO_BASE="https://www.neoenergia.com/web/brasilia/w/neoenergia-interrompe-energia-para-manuten%C3%A7%C3%A3o-e-moderniza%C3%A7%C3%A3o-da-rede-el%C3%A9trica-do-df-entre-os-dias-"
+def urls_cronograma_neoenergia(alvo):
+    """Endereços prováveis do cronograma semanal que cobre o dia-alvo
+    (padrão: ...entre-os-dias-08-e-14-de-dezembro). A busca do Tavily demora
+    a indexar a semana nova; ler a página direto pelo endereço resolve."""
+    from urllib.parse import quote
+    urls=[]
+    for ini in range(6,-1,-1):
+        a=alvo-timedelta(days=ini)
+        for dur in (6,5,7):
+            b=a+timedelta(days=dur)
+            if b<alvo or a.month!=b.month: continue
+            urls.append(f"{NEO_BASE}{a.day:02d}-e-{b.day:02d}-de-{quote(MESES[b.month-1])}")
+    return list(dict.fromkeys(urls))[:20]
+def extrair_cronograma_neoenergia(datas,chave):
+    urls=[]
+    for d in datas: urls+= [u for u in urls_cronograma_neoenergia(d) if u not in urls]
+    achados=[]; erros=[]
+    for i in range(0,len(urls),20):
+        try:
+            r=requests.post("https://api.tavily.com/extract",json={"api_key":chave,"urls":urls[i:i+20],"extract_depth":"basic"},timeout=90)
+            r.raise_for_status()
+        except Exception as e:
+            erros.append("Tavily extract: "+type(e).__name__); continue
+        for x in r.json().get("results",[]):
+            texto=x.get("raw_content") or ""
+            for d in datas:
+                c=cronograma_neoenergia(texto,d,x.get("url") or "")
+                if c and c["url"] not in {a["url"]+a["data"] for a in achados}: achados.append(c)
+    print("Cronograma Neoenergia (leitura direta):",len(urls),"endereços testados,",len(achados),"pautas",flush=True)
+    return achados,erros
 def buscar_tavily(datas):
     """Busca pelo Tavily (gratuito): os sites do GDF bloqueiam o servidor do
     GitHub, mas o Tavily lê de fora. Só domínios oficiais da lista."""
     chave=os.environ.get("TAVILY_API_KEY","").strip()
     if not chave: return [],["Tavily: sem TAVILY_API_KEY"]
-    itens=[]; erros=[]; vistos=set()
+    itens,erros=extrair_cronograma_neoenergia(datas,chave); vistos=set()
+    ja={(i["fonte"],i["data"]) for i in itens}
     a=datas[0]
     consultas=[(f"Neoenergia interrompe energia manutenção rede elétrica do DF entre os dias {MESES[a.month-1]} {a.year}",["neoenergia.com"],"week")]
     consultas+=[(q,TAVILY_DOMINIOS,"month") for q in consultas_tavily(datas)]
@@ -190,7 +222,7 @@ def buscar_tavily(datas):
             if "neoenergia.com" in (urlparse(u).hostname or "") and re.search(r"entre os dias",titulo+" "+texto[:2000],re.I):
                 achou=[c for d in datas if (c:=cronograma_neoenergia(texto,d,u))]
                 if achou:
-                    itens+=achou; continue
+                    itens+=[c for c in achou if (c["fonte"],c["data"]) not in ja]; ja|={(c["fonte"],c["data"]) for c in achou}; continue
             motivos=[]
             for d in datas:
                 p=avaliar(titulo,linhas,norm(texto),x.get("published_date") or "",u,nome_fonte(u),d,janela=200000,motivo=motivos)

@@ -205,3 +205,22 @@ class CronogramaNeoenergiaTest(unittest.TestCase):
             itens, _ = u.buscar_tavily((date(2026, 12, 10),))
         self.assertEqual(len(itens), 1)
         self.assertTrue(itens[0]["titulo"].startswith("Sem energia na quinta (10)"))
+
+
+class ExtracaoDiretaNeoenergiaTest(unittest.TestCase):
+    def test_endereco_da_semana_esta_entre_os_testados(self):
+        urls = u.urls_cronograma_neoenergia(date(2026, 12, 10))
+        self.assertTrue(any(x.endswith("entre-os-dias-08-e-14-de-dezembro") for x in urls))
+        self.assertLessEqual(len(urls), 20)
+
+    def test_extract_le_a_pagina_e_acha_o_dia(self):
+        texto = CronogramaNeoenergiaTest.TEXTO
+        res = mock.Mock(status_code=200, text="")
+        res.json.return_value = {"results": [{"url": u.NEO_BASE + "08-e-14-de-dezembro", "raw_content": texto}]}
+        res.raise_for_status = mock.Mock()
+        with mock.patch.object(u.requests, "post", return_value=res) as post:
+            itens, erros = u.extrair_cronograma_neoenergia((date(2026, 12, 10),), "teste")
+        self.assertEqual(erros, [])
+        self.assertEqual(len(itens), 1)
+        self.assertIn("Sobradinho II", itens[0]["titulo"])
+        self.assertEqual(post.call_args.args[0], "https://api.tavily.com/extract")
