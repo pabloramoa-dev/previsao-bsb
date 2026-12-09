@@ -174,3 +174,34 @@ class TavilyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CronogramaNeoenergiaTest(unittest.TestCase):
+    TEXTO = (Path(__file__).parent / "dados" / "neoenergia_08_14_dez_2026.txt").read_text(encoding="utf-8")
+
+    def test_quinta_10_lista_regioes_e_horarios(self):
+        p = u.cronograma_neoenergia(self.TEXTO, date(2026, 12, 10), "https://www.neoenergia.com/web/brasilia/w/x")
+        self.assertEqual(p["titulo"], "Sem energia na quinta (10): Sobradinho II, Jardim Botânico e Planaltina")
+        self.assertIn("Planaltina, 10h às 16h, DF-128, Fazenda Monjolo", p["detalhe"])
+        self.assertEqual(p["fonte"], "Neoenergia Brasília")
+
+    def test_mes_errado_no_cabecalho_ainda_acha_o_dia(self):
+        p = u.cronograma_neoenergia(self.TEXTO, date(2026, 12, 11), "https://x")
+        self.assertEqual(p["titulo"], "Sem energia na sexta (11): Sobradinho II")
+
+    def test_dia_sem_desligamento_e_pagina_de_outro_ano(self):
+        self.assertIsNone(u.cronograma_neoenergia(self.TEXTO, date(2026, 12, 12), "https://x"))
+        self.assertIsNone(u.cronograma_neoenergia(self.TEXTO.replace("2026", "2025"), date(2026, 12, 10), "https://x"))
+
+    def test_busca_tavily_usa_o_cronograma(self):
+        res = mock.Mock(status_code=200, text="")
+        res.json.return_value = {"results": [{
+            "url": "https://www.neoenergia.com/web/brasilia/w/neoenergia-interrompe-energia-entre-os-dias-08-e-14-de-dezembro",
+            "title": "Neoenergia interrompe energia para manutenção e modernização da rede elétrica do DF entre os dias 08 e 14 de dezembro",
+            "raw_content": self.TEXTO}]}
+        res.raise_for_status = mock.Mock()
+        with mock.patch.dict(os.environ, {"TAVILY_API_KEY": "teste"}), \
+             mock.patch.object(u.requests, "post", return_value=res):
+            itens, _ = u.buscar_tavily((date(2026, 12, 10),))
+        self.assertEqual(len(itens), 1)
+        self.assertTrue(itens[0]["titulo"].startswith("Sem energia na quinta (10)"))

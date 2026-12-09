@@ -128,19 +128,55 @@ def consultas_tavily(datas):
             f"Caesb interrupção abastecimento de água DF {quando} {a.year}",
             f"interdição desvio trânsito Detran DER Brasília DF {quando} {a.year}",
             f"ônibus metrô alteração linhas horário DF {quando} {a.year}"]
+CABECALHO_DIA=r"(?:segunda|terça|terca|quarta|quinta|sexta)-feira|sábado|sabado|domingo"
+def regiao_titulo(r):
+    return " ".join(w if w in ("de","do","da","dos","das") else w.capitalize() for w in r.lower().split()).replace(" Ii"," II").replace(" Iii"," III")
+def cronograma_neoenergia(texto,alvo,url):
+    """Lê o cronograma semanal da Neoenergia ('... entre os dias 08 e 14 de
+    dezembro') e devolve a pauta do dia-alvo: regiões, horários e locais.
+    Localiza o dia pelo dia da semana + número + ANO (a página de 2025 com o
+    mesmo título aparece nas buscas; e a Neoenergia às vezes erra o mês)."""
+    t=re.sub(r"[*#_>]+"," ",texto)
+    t=re.sub(r"[ \t]+"," ",t)
+    dia_sem=DIAS[alvo.weekday()]
+    cab=re.compile(rf"\b{dia_sem}(?:-feira)?\s*,\s*0?{alvo.day}\s+de\s+[a-zç]+\s+de\s+{alvo.year}",re.I)
+    m=cab.search(t)
+    if not m: return None
+    resto=t[m.end():]
+    prox=re.search(rf"\b(?:{CABECALHO_DIA})\s*,\s*\d{{1,2}}\s+de\s+[a-zç]+\s+de\s+\d{{4}}",resto,re.I)
+    secao=resto[:prox.start()] if prox else resto[:3000]
+    if "Horário" not in secao: return None   # "Não há desligamentos previstos"
+    itens=[]; regiao=None
+    for tok in re.finditer(r"([A-ZÁÉÍÓÚÂÊÔÃÕÇ][A-ZÁÉÍÓÚÂÊÔÃÕÇ0-9 \-]{2,40}?)\s*\n?\s*Horário:|Horário:\s*([^\n]+?)\s*\n?\s*Local:\s*([^\n]+?)\s*(?:\n|Serviço:)",secao):
+        if tok.group(1): regiao=tok.group(1).strip()
+        if tok.group(2): itens.append((regiao or "DF",tok.group(2).strip().rstrip("."),tok.group(3).strip().rstrip(".")))
+        elif tok.group(1):
+            h=re.match(r"\s*([^\n]+?)\s*\n?\s*Local:\s*([^\n]+?)\s*(?:\n|Serviço:)",secao[tok.end():])
+            if h: itens.append((regiao,h.group(1).strip().rstrip("."),h.group(2).strip().rstrip(".")))
+    vistos=set(); itens=[x for x in itens if not (x in vistos or vistos.add(x))]
+    if not itens: return None
+    regioes=list(dict.fromkeys(regiao_titulo(r) for r,_,_ in itens))
+    nomes=", ".join(regioes[:-1])+" e "+regioes[-1] if len(regioes)>1 else regioes[0]
+    titulo=f"Sem energia na {dia_sem} ({alvo.day}): {nomes}"[:200]
+    detalhe="; ".join(f"{regiao_titulo(r)}, {h}, {l}" for r,h,l in itens)
+    if len(detalhe)>220: detalhe="; ".join(f"{regiao_titulo(r)}, {h}" for r,h,_ in itens)[:220]
+    return {"titulo":titulo,"detalhe":detalhe+".","fonte":"Neoenergia Brasília","url":url,"publicado":"","data":str(alvo),"score":10,"via":"neoenergia"}
 def buscar_tavily(datas):
     """Busca pelo Tavily (gratuito): os sites do GDF bloqueiam o servidor do
     GitHub, mas o Tavily lê de fora. Só domínios oficiais da lista."""
     chave=os.environ.get("TAVILY_API_KEY","").strip()
     if not chave: return [],["Tavily: sem TAVILY_API_KEY"]
     itens=[]; erros=[]; vistos=set()
-    for q in consultas_tavily(datas):
+    a=datas[0]
+    consultas=[(f"Neoenergia interrompe energia manutenção rede elétrica do DF entre os dias {MESES[a.month-1]} {a.year}",["neoenergia.com"],"week")]
+    consultas+=[(q,TAVILY_DOMINIOS,"month") for q in consultas_tavily(datas)]
+    for q,dominios,janela_t in consultas:
         try:
             r=requests.post("https://api.tavily.com/search",json={"api_key":chave,"query":q,"max_results":10,
-                "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic","country":"brazil","time_range":"month"},timeout=60)
+                "include_domains":dominios,"include_raw_content":True,"search_depth":"basic","country":"brazil","time_range":janela_t},timeout=60)
             if r.status_code==400 and "country" in r.text:
                 r=requests.post("https://api.tavily.com/search",json={"api_key":chave,"query":q,"max_results":10,
-                    "include_domains":TAVILY_DOMINIOS,"include_raw_content":True,"search_depth":"basic","time_range":"month"},timeout=60)
+                    "include_domains":dominios,"include_raw_content":True,"search_depth":"basic","time_range":janela_t},timeout=60)
             r.raise_for_status()
         except Exception as e:
             erros.append("Tavily: "+type(e).__name__); continue
@@ -151,6 +187,10 @@ def buscar_tavily(datas):
             texto=x.get("raw_content") or x.get("content") or ""
             linhas=[norm(re.sub(r"[#*_>\[\]]+"," ",l)) for l in texto.splitlines()]
             titulo=norm(x.get("title") or "").split(" - Agência Brasília")[0].split(" | ")[0]
+            if "neoenergia.com" in (urlparse(u).hostname or "") and re.search(r"entre os dias",titulo+" "+texto[:2000],re.I):
+                achou=[c for d in datas if (c:=cronograma_neoenergia(texto,d,u))]
+                if achou:
+                    itens+=achou; continue
             motivos=[]
             for d in datas:
                 p=avaliar(titulo,linhas,norm(texto),x.get("published_date") or "",u,nome_fonte(u),d,janela=200000,motivo=motivos)
