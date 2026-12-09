@@ -440,5 +440,20 @@
       "duracao_s": 32.44,
       "turno": "noite"
     }
+  },
+  "2026-12-09:manha": {
+    "status": "publicado",
+    "media_id": "18128418328901682",
+    "permalink": "https://www.instagram.com/reel/DguNPu4BSJh/",
+    "timestamp": "2026-12-09T09:00:36+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-09T06:00:43-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Quanto faz em SCIA/Estrutural hoje? Até 29 graus.",
+      "tema": "temperatura",
+      "duracao_s": 24.22,
+      "turno": "manha"
+    }
   }
 }
