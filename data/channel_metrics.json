@@ -1,0 +1,77 @@
+{
+  "measurements": [],
+  "status": "partial",
+  "errors": [
+    {
+      "media_id": "18458179540192547",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17884427949548782",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17918635791517413",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18033640616915077",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18073948400786044",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18084057848592812",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17867557665697040",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18130830694803085",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18133486915745485",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18122883082974378",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18096604397203709",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "17894362764460460",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18138719725674394",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18118365617274986",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18224439832355089",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18001288071013782",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18207816418391375",
+      "error": "HTTPError"
+    }
+  ],
+  "updated_at": "2026-12-09T01:19:11.537713+00:00",
+  "account": "tempobsb",
+  "comparacao_semanal_ganchos": []
+}
