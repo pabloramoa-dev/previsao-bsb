@@ -1,8 +1,6 @@
 name: Brasília em 60 segundos — utilidade pública 20h
 on:
-  schedule:
-    - cron: '7 22 * * *' # 19:07 BRT: preparação (reserva; o disparo principal vem do cron-job.org às 19h05)
-    - cron: '37 23 * * *' # 20:37 BRT: recuperação se pendente
+  # Sem schedule do GitHub: ele disparava às ~3h40, fora da janela 20h-22h.
   repository_dispatch:
     types: [bsb_utilidade]   # cron-job.org, 19h05 de Brasília
   workflow_dispatch:
