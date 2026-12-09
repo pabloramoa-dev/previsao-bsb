@@ -455,5 +455,20 @@
       "duracao_s": 24.22,
       "turno": "manha"
     }
+  },
+  "2026-12-09:noite": {
+    "status": "publicado",
+    "media_id": "17965131384011486",
+    "permalink": "https://www.instagram.com/reel/DgvfpDKh3OL/",
+    "timestamp": "2026-12-09T21:00:30+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-09T18:00:37-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Ponte Alta, máxima prevista amanhã: 28 graus.",
+      "tema": "temperatura",
+      "duracao_s": 24.56,
+      "turno": "noite"
+    }
   }
 }
