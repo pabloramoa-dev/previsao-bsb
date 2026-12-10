@@ -59,6 +59,15 @@ def coletar(dia, data_publicacao, turno):
         if not -10<=a<=50 or not -10<=b<=50:
             raise ValueError("Temperatura inconsistente para "+nome)
         chuva=sum(h["next_1_hours"]["details"].get("precipitation_amount",0) for h in horas)
+        # Boletim útil: hora local da maior chuva (>= 0,5 mm/h), para dizer QUANDO chove.
+        pico_h=None
+        melhor=0.0
+        for ponto in serie:
+            q=datetime.fromisoformat(ponto["time"].replace("Z","+00:00")).astimezone(FUSO)
+            if q.date()==dia and "next_1_hours" in ponto["data"]:
+                v=ponto["data"]["next_1_hours"]["details"].get("precipitation_amount",0) or 0
+                if v>=0.5 and v>melhor:
+                    melhor,pico_h=v,q.hour
         umidades = [d.get("relative_humidity") for d in det]
         validas = [u for u in umidades if isinstance(u, (int, float)) and not isinstance(u, bool) and 0 <= u <= 100]
         umid = max(validas) if validas else None
@@ -68,7 +77,8 @@ def coletar(dia, data_publicacao, turno):
         resultado.append({"nome":nome,"regiao":regiao,"min":round(a),
             "max":round(b),"chuva_mm":round(chuva,1),"umidade":round(umid) if umid is not None else None,
             "umidade_min":round(umid_min) if umid_min is not None else None,
-            "vento_kmh":round(vento),"nuvens":round(nuvens),"horas":len(horas)})
+            "vento_kmh":round(vento),"nuvens":round(nuvens),"horas":len(horas),
+            "pico_chuva_h":pico_h})
     return resultado
 
 def fmt_mm(v):
@@ -236,15 +246,52 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
                             f"previsto {quando}: até {mm} milímetros no dia, com risco de alagamentos."),
                     "tipo": "gancho", "dados": {"numero": f"{mm} mm",
                     "sub": pico["nome"].upper(), "titulo": "GRANDE VOLUME DE CHUVA"}}
-    resumo="; ".join(f"{c['nome']}, {c['min']} a {c['max']} graus" for c in cidades)
-    quadro={"fala":f"{resumo}.",
+    # Boletim útil (10/12/2026): a voz não lê o quadro inteiro, só a faixa.
+    lo=min(c["max"] for c in cidades); hi=max(c["max"] for c in cidades)
+    resumo=(f"Máxima de {hi} graus em todo o DF." if lo==hi else
+            f"Máximas de {lo} a {hi} graus. Confira sua região no quadro.")
+    quadro={"fala":resumo,
        "tipo":"resumo","dados":{"titulo":"TEMPERATURAS NO DF","cidades":cidades}}
-    arr=[primeira,quadro]
-    if maior_chuva["chuva_mm"] >= 2:
-        arr.append({"fala":f"Maior volume previsto entre as localidades destacadas: {maior_chuva['nome']}, até {fmt_mm(maior_chuva['chuva_mm'])} milímetros de chuva.",
-          "tipo":"alerta","dados":{"titulo":"ATENÇÃO À CHUVA","detalhe":f"{maior_chuva['nome']} • até {fmt_mm(maior_chuva['chuva_mm'])} mm"}})
-    arr.append({"fala":"Qual é a sua região do DF? Comente para receber a previsão atualizada. Siga nosso perfil e compartilhe.",
-                "tipo":"cta","dados":{"chamada":"COMENTE SUA CIDADE","sub":"@tempobsb"}})
+    arr=[primeira]
+    def periodo(h):
+        return "de madrugada" if h<6 else "pela manhã" if h<12 else "à tarde" if h<18 else "à noite"
+    chuvosas=sorted([c for c in cidades if c["chuva_mm"]>=2],key=lambda c:-c["chuva_mm"])
+    picos=sorted(c["pico_chuva_h"] for c in chuvosas if c.get("pico_chuva_h") is not None)
+    if chuvosas and not fortes:
+        NO={"Plano Piloto","Gama","Lago Sul","Lago Norte","Guará","Cruzeiro","Núcleo Bandeirante",
+            "Riacho Fundo","Paranoá","Park Way","Sudoeste","Itapoã","Jardim Botânico","Varjão",
+            "Sol Nascente","Recanto das Emas","Setor de Indústria"}
+        partes=[]; ant=None
+        for n in (c["nome"] for c in chuvosas[:3]):
+            prep="no" if n in NO else "em"
+            partes.append(n if prep==ant=="em" else f"{prep} {n}"); ant=prep
+        onde=(partes[0] if len(partes)==1 else ", ".join(partes[:-1])+" e "+partes[-1])
+        if picos and picos[-1]-picos[0]<=6:
+            ini,fim=picos[0],min(picos[-1]+1,23)
+            fala=f"{onde[0].upper()+onde[1:]}, a chuva é mais provável entre {ini} e {fim} horas."
+            numero=f"{ini}h"; titulo="HORA DA CHUVA"
+        else:
+            fala=f"{onde[0].upper()+onde[1:]}, previsão de até {fmt_mm(maior_chuva['chuva_mm'])} milímetros de chuva."
+            numero=f"{fmt_mm(maior_chuva['chuva_mm'])} mm"; titulo="CHUVA PREVISTA"
+        if primeira.get("dados",{}).get("tema")=="chuva":
+            primeira={**primeira,"fala":fala,"dados":{**primeira["dados"],"numero":numero,"titulo":titulo}}
+            arr=[primeira]
+        else:
+            arr.append({"fala":fala,"tipo":"gancho","dados":{"numero":numero,"sub":chuvosas[0]["nome"].upper(),
+                        "titulo":titulo,"tema":"chuva","local":chuvosas[0]["nome"]}})
+    arr.append(quadro)
+    dicas=[]
+    if hi>=32: dicas.append("beba água")
+    umin=[c["umidade_min"] for c in cidades if isinstance(c.get("umidade_min"),(int,float))]
+    if umin and min(umin)<=30: dicas.append("hidrate-se e evite exercício no meio da tarde")
+    if chuvosas:
+        dicas.append("leve guarda-chuva se for sair "+periodo(picos[0]) if picos else "leve guarda-chuva")
+    if dicas:
+        dicas=list(dict.fromkeys(d for d in dicas if not (d=="beba água" and any("hidrate" in x for x in dicas))))
+        fala=(dicas[0] if len(dicas)==1 else ", ".join(dicas[:-1])+" e "+dicas[-1])+"."
+        arr.append({"fala":fala[0].upper()+fala[1:],"tipo":"frase","dados":{}})
+    arr.append({"fala":"Comente sua região que a gente responde.",
+                "tipo":"cta","dados":{"chamada":"COMENTE SUA REGIÃO","sub":"@tempobsb"}})
     return arr
 
 def palavras(text,ini,fim):
@@ -319,7 +366,7 @@ def main():
     samples=np.pad(samples,(0,npad))
     cues=gerar_cues(samples,sr,fps=30)
     cenas=[]
-    tipos={"gancho":"numero","resumo":"quadro","alerta":"alerta","cta":"cta"}
+    tipos={"gancho":"numero","resumo":"quadro","alerta":"alerta","cta":"cta","frase":"frase"}
     cuts=[]
     all_words=[]
     for i,(beat,seg) in enumerate(zip(beats,segs)):
@@ -352,7 +399,8 @@ def main():
         (output.parent/"LEGENDA.txt").write_text(
         f"{beats[0]['fala']}\nPrevisão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
         "\n".join(f"{c['nome']}: {c['min']}° a {c['max']}°" for c in cidades)+
-        "\nQual é a sua região do DF? Comente. Siga @tempobsb e manda pra quem mora no DF!\nDados: MET Norway (CC BY 4.0)\n#TempoBSB #Brasilia #DF",encoding="utf-8")
+        "".join("\n"+("🌧️ " if b["dados"].get("tema")=="chuva" else "💡 ")+b["fala"] for b in beats[1:-1] if b["tipo"] in ("gancho","frase"))+
+        "\n\nComente sua região que a gente responde 👇\nDados: MET Norway (CC BY 4.0). Não substitui alertas da Defesa Civil.\n#TempoBSB #Brasilia #DF",encoding="utf-8")
     if args.so_html:
         print("HTML HyperFrames produzido:",HF/"index.html")
         return
