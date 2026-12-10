@@ -86,6 +86,50 @@ def coletar(dia, data_publicacao, turno):
                 [d.get("ultraviolet_index_clear_sky") for d in det if isinstance(d.get("ultraviolet_index_clear_sky"),(int,float))])})
     return resultado
 
+def comparar_com_hoje_inmet(hoje, amanha):
+    """Vídeo das 18h compara amanhã com hoje (10/12/2026).
+
+    Às 18h a MET só tem as horas que faltam de hoje; a previsão oficial do INMET
+    para Brasília (IBGE 5300108) traz o dia inteiro dos dois dias. Sem INMET,
+    não compara (nada inventado)."""
+    import re, unicodedata
+    try:
+        with urlopen(Request("https://apiprevmet3.inmet.gov.br/previsao/5300108",
+                             headers={"User-Agent": MET_UA}), timeout=20) as resp:
+            dados = json.load(resp)
+    except Exception as exc:
+        print("comparação com hoje indisponível (INMET):", repr(exc))
+        return ""
+    dias = dados.get("5300108") or {}
+    def dia(d):
+        bruto = dias.get(d.strftime("%d/%m/%Y")) or {}
+        blocos = [bruto[p] for p in ("manha", "tarde", "noite") if isinstance(bruto.get(p), dict)] or (
+            [bruto] if "resumo" in bruto else [])
+        num = lambda b, k: int(float(b[k])) if str(b.get(k, "")).strip().lstrip("-").isdigit() else None
+        maxs = [x for x in (num(b, "temp_max") for b in blocos) if x is not None]
+        mins = [x for x in (num(b, "temp_min") for b in blocos) if x is not None]
+        txt = " ".join(unicodedata.normalize("NFD", str(b.get("resumo", ""))).lower() for b in blocos)
+        return (max(maxs) if maxs else None, min(mins) if mins else None,
+                bool(re.search(r"chuv|pancad|trovoad", txt)))
+    (hx, hn, hc), (ax, an, ac) = dia(hoje), dia(amanha)
+    if hx is None or ax is None:
+        return ""
+    d = ax - hx
+    if d >= 2:
+        frase = f"Em relação a hoje, fica mais quente: a máxima sobe cerca de {d} graus."
+    elif d <= -2:
+        frase = f"Em relação a hoje, fica menos quente: a máxima cai cerca de {abs(d)} graus."
+    else:
+        frase = "A temperatura fica parecida com a de hoje."
+    if hn is not None and an is not None and an - hn <= -3:
+        frase += " A madrugada fica mais fria."
+    if ac and not hc:
+        frase += " E, diferente de hoje, amanhã tem chuva."
+    elif hc and not ac:
+        frase += " E a chuva de hoje dá uma trégua."
+    return frase
+
+
 def fmt_mm(v):
     # Decimal brasileiro: 31.7 -> "31,7"; 12.0 -> "12"
     s=f"{round(float(v),1):g}"
@@ -355,6 +399,10 @@ def main():
     cidades=coletar(dia,hoje,turno)
     abertura=indice_destaque(hoje,turno,len(cidades))
     beats=batidas(cidades,args.day_offset==1,abertura,dia.isoformat())
+    if args.day_offset==1 and not args.alerta:
+        comp=comparar_com_hoje_inmet(hoje,dia)
+        if comp:
+            beats[0]["fala"]=beats[0]["fala"]+" "+comp
     if args.alerta:
         pass  # CTA curto já está no roteiro (10/12/2026)
         beats[-1]["legenda"] = beats[-1]["fala"]
