@@ -37,16 +37,16 @@ def montar(rel):
             detalhe += " O aviso não especifica regiões administrativas ou bairros."
         atrib=f"Fonte: aviso oficial de {aviso['fonte']}."
     else:
-        abertura=(f"Atenção, {rel['local']}! Dois modelos indicam {tipo} "
+        abertura=(f"Atenção, {rel['local']}! A previsão indica {tipo} "
                   f"{quando}, com início previsto por volta das {inicio:%Hh}. "
                   f"Destaque para {local}.")
         unidade=e["unidade"].replace("mm", "milímetros").replace("1h", "uma hora").replace("3h", "três horas").replace("24h", "vinte e quatro horas")
         if e["tipo"]=="vento":
-            detalhe=f"Os dois modelos apontam rajadas de pelo menos {e['valor']:g} quilômetros por hora."
+            detalhe=f"Podem ocorrer rajadas de pelo menos {e['valor']:g} quilômetros por hora."
         elif e["tipo"]=="chuva":
-            detalhe=f"Os dois modelos apontam acumulado de pelo menos {e['valor']:g} {unidade}."
+            detalhe=f"Pode chover pelo menos {e['valor']:g} {unidade.replace('mm em 1h','milímetros em uma hora').replace('mm em 3h','milímetros em três horas').replace('mm em 24h','milímetros em vinte e quatro horas')}."
         else:
-            detalhe="ICON e GFS concordam com essa possibilidade, mas ela não é certeza de ocorrência."
+            detalhe="É uma possibilidade, não uma certeza."
         atrib="Fontes: ICON e GFS via Open-Meteo."
     oficial=""
     if oficiais and rel["modo"] not in ("aviso_oficial_inmet","aviso_oficial_defesa_civil"):

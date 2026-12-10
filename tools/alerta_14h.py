@@ -7,6 +7,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 import requests
 from boletim import REGIOES
+from politica_alertas import filtrar_oficiais as _pol_oficiais, filtrar_modelos as _pol_modelos
 
 CONFIG = {"uf":"DF","label":"Distrito Federal","handle":"@tempobsb","municipio":"Brasília","defesa_civil":"https://www.ssp.df.gov.br/","cidades":[("Brasília",-15.7801,-47.9292)] + [ra for grupo in REGIOES.values() for ra in grupo]}
 TZ = ZoneInfo("America/Sao_Paulo")
@@ -249,6 +250,7 @@ def verificar(agora=None):
     agora=agora or datetime.now(TZ)
     oficial=fontes(agora)
     avisos=[a for a in avisos_disponiveis(oficial) if a.get("tipo") in PRIORIDADE and a.get("cidades") and a.get("id") and a.get("inicio") and a.get("fim") and datetime.fromisoformat(a["fim"])>agora and datetime.fromisoformat(a["inicio"])<=agora+timedelta(hours=24)]
+    avisos,_motivo_politica=_pol_oficiais(avisos,agora)
     aviso=aviso_oficial_prioritario(avisos,agora)
     if aviso:
         avisos=[aviso]+[a for a in avisos if a is not aviso]
@@ -311,8 +313,9 @@ def _verificar_modelos(agora, oficial):
                 eventos.append(dict(e,local=nome,modelos=list(MODELOS),
                                     valor=min(e["valor"],f["valor"]),evidencias=[e,f]))
     eventos.sort(key=lambda x:(-PRIORIDADE[x["tipo"]],-x["valor"],x["inicio"]))
+    eventos=_pol_modelos(eventos,agora)
     modo="dois_modelos"
-    avisos=avisos_disponiveis(oficial)
+    avisos,_=_pol_oficiais(avisos_disponiveis(oficial),agora)
     correspondentes=[a for a in avisos if any(e["local"] in a["cidades"] and e["tipo"]==a["tipo"]
                   and max(e["inicio"],a["inicio"]) < min(e["fim"],a["fim"])
                   for e in eventos)]
