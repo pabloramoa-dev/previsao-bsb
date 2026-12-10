@@ -470,5 +470,20 @@
       "duracao_s": 24.56,
       "turno": "noite"
     }
+  },
+  "2026-12-10:manha": {
+    "status": "publicado",
+    "media_id": "18087000884417192",
+    "permalink": "https://www.instagram.com/reel/DgwyCluT2z1/",
+    "timestamp": "2026-12-10T09:00:32+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-10T06:00:39-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "26 de Setembro: diferença de 12 graus entre mínima e máxima hoje.",
+      "tema": "temperatura",
+      "duracao_s": 25.76,
+      "turno": "manha"
+    }
   }
 }
