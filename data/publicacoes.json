@@ -485,5 +485,20 @@
       "duracao_s": 25.76,
       "turno": "manha"
     }
+  },
+  "2026-12-10:noite": {
+    "status": "publicado",
+    "media_id": "17878553607638484",
+    "permalink": "https://www.instagram.com/reel/DgyEb8WgZEh/",
+    "timestamp": "2026-12-10T21:00:31+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-10T18:00:48-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Lago Sul: prepare o dia para até 31 graus amanhã. A temperatura fica parecida com a de hoje.",
+      "tema": "temperatura",
+      "duracao_s": 15.31,
+      "turno": "noite"
+    }
   }
 }
