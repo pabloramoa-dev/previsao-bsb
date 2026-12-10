@@ -78,7 +78,12 @@ def coletar(dia, data_publicacao, turno):
             "max":round(b),"chuva_mm":round(chuva,1),"umidade":round(umid) if umid is not None else None,
             "umidade_min":round(umid_min) if umid_min is not None else None,
             "vento_kmh":round(vento),"nuvens":round(nuvens),"horas":len(horas),
-            "pico_chuva_h":pico_h})
+            "pico_chuva_h":pico_h,
+            # MET complete (10/12/2026): sensação térmica e UV de céu claro
+            "sensacao_max":(lambda xs: round(max(xs)) if xs else None)(
+                [d.get("apparent_air_temperature") for d in det if isinstance(d.get("apparent_air_temperature"),(int,float))]),
+            "uv_max":(lambda xs: round(max(xs),1) if xs else None)(
+                [d.get("ultraviolet_index_clear_sky") for d in det if isinstance(d.get("ultraviolet_index_clear_sky"),(int,float))])})
     return resultado
 
 def fmt_mm(v):
@@ -253,6 +258,9 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
     quadro={"fala":resumo,
        "tipo":"resumo","dados":{"titulo":"TEMPERATURAS NO DF","cidades":cidades}}
     arr=[primeira]
+    NO={"Plano Piloto","Gama","Lago Sul","Lago Norte","Guará","Cruzeiro","Núcleo Bandeirante",
+        "Riacho Fundo","Paranoá","Park Way","Sudoeste","Itapoã","Jardim Botânico","Varjão",
+        "Sol Nascente","Recanto das Emas","Setor de Indústria"}
     def periodo(h):
         return "de madrugada" if h<6 else "pela manhã" if h<12 else "à tarde" if h<18 else "à noite"
     chuvosas=sorted([c for c in cidades if c["chuva_mm"]>=2],key=lambda c:-c["chuva_mm"])
@@ -279,11 +287,23 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
         else:
             arr.append({"fala":fala,"tipo":"gancho","dados":{"numero":numero,"sub":chuvosas[0]["nome"].upper(),
                         "titulo":titulo,"tema":"chuva","local":chuvosas[0]["nome"]}})
+    # Boletim útil: calor de verdade (sensação) e sol forte (UV), quando a MET traz
+    sens=[c["sensacao_max"] for c in cidades if isinstance(c.get("sensacao_max"),(int,float))]
+    uvs=[c["uv_max"] for c in cidades if isinstance(c.get("uv_max"),(int,float))]
+    uv=max(uvs) if uvs else None
+    if sens and max(sens)>=32 and max(sens)-hi>=3:
+        quente=max(cidades,key=lambda c:c.get("sensacao_max") or -99)
+        fala=f"Sensação de até {max(sens)} graus {'no' if quente['nome'] in NO else 'em'} {quente['nome']}."
+        if uv is not None and uv>=8:
+            fala+=" Índice ultravioleta "+("extremo." if uv>=11 else "muito alto.")
+        arr.append({"fala":fala,"tipo":"gancho","dados":{"numero":f"{max(sens)}°","sub":quente["nome"].upper(),
+                    "titulo":"SENSAÇÃO TÉRMICA","tema":"calor","local":quente["nome"]}})
     arr.append(quadro)
     dicas=[]
-    if hi>=32: dicas.append("beba água")
+    if hi>=32 or (sens and max(sens)>=32): dicas.append("beba água")
+    if uv is not None and uv>=8: dicas.append("use protetor")
     umin=[c["umidade_min"] for c in cidades if isinstance(c.get("umidade_min"),(int,float))]
-    if umin and min(umin)<=30: dicas.append("hidrate-se e evite exercício no meio da tarde")
+    if umin and min(umin)<=30: dicas.append("evite exercício no meio da tarde")
     if chuvosas:
         dicas.append("leve guarda-chuva se for sair "+periodo(picos[0]) if picos else "leve guarda-chuva")
     if dicas:
