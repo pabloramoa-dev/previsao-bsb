@@ -336,7 +336,7 @@ def main():
     abertura=indice_destaque(hoje,turno,len(cidades))
     beats=batidas(cidades,args.day_offset==1,abertura,dia.isoformat())
     if args.alerta:
-        beats[-1]["fala"] += " Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."
+        pass  # CTA curto já está no roteiro (10/12/2026)
         beats[-1]["legenda"] = beats[-1]["fala"]
         beats[-1]["dados"]["chamada"] = "COMENTE SUA CIDADE"
     output=Path(args.out).resolve()
