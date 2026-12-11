@@ -500,5 +500,20 @@
       "duracao_s": 15.31,
       "turno": "noite"
     }
+  },
+  "2026-12-11:manha": {
+    "status": "publicado",
+    "media_id": "17939625117412028",
+    "permalink": "https://www.instagram.com/reel/DgzW1_tMRFb/",
+    "timestamp": "2026-12-11T09:00:36+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-11T06:00:42-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Confira SIA: de 20 a 32 graus hoje.",
+      "tema": "temperatura",
+      "duracao_s": 13.41,
+      "turno": "manha"
+    }
   }
 }
