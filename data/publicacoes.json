@@ -515,5 +515,20 @@
       "duracao_s": 13.41,
       "turno": "manha"
     }
+  },
+  "2026-12-11:noite": {
+    "status": "publicado",
+    "media_id": "18047643296633235",
+    "permalink": "https://www.instagram.com/reel/Dg0pO7KhLxa/",
+    "timestamp": "2026-12-11T21:00:32+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-11T18:00:39-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Sobradinho, máxima de 32 graus e mínima de 20 amanhã. A temperatura fica parecida com a de hoje.",
+      "tema": "temperatura",
+      "duracao_s": 25.34,
+      "turno": "noite"
+    }
   }
 }
