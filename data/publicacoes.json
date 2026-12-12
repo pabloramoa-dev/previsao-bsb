@@ -545,5 +545,20 @@
       "duracao_s": 22.85,
       "turno": "manha"
     }
+  },
+  "2026-12-12:noite": {
+    "status": "publicado",
+    "media_id": "17984322282159975",
+    "permalink": "https://www.instagram.com/reel/Dg3OBvqzEcl/",
+    "timestamp": "2026-12-12T21:00:30+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-12T18:00:37-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Em Santa Maria, no Recanto das Emas e no Itapoã, a chuva é mais provável entre 14 e 17 horas. Em relação a hoje, fica mais quente: a máxima sobe cerca de 3 graus.",
+      "tema": "chuva",
+      "duracao_s": 23.31,
+      "turno": "noite"
+    }
   }
 }
