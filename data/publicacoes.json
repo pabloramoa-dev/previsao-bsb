@@ -530,5 +530,20 @@
       "duracao_s": 25.34,
       "turno": "noite"
     }
+  },
+  "2026-12-12:manha": {
+    "status": "publicado",
+    "media_id": "18124224892766462",
+    "permalink": "https://www.instagram.com/reel/Dg17occJWfr/",
+    "timestamp": "2026-12-12T09:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-12T06:00:38-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Sobradinho II: umidade pode cair a 30 por cento hoje.",
+      "tema": "umidade",
+      "duracao_s": 22.85,
+      "turno": "manha"
+    }
   }
 }
