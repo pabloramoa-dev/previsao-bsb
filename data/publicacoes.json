@@ -560,5 +560,20 @@
       "duracao_s": 23.31,
       "turno": "noite"
     }
+  },
+  "2026-12-13:manha": {
+    "status": "publicado",
+    "media_id": "17960093166291684",
+    "permalink": "https://www.instagram.com/reel/Dg4gblWohU1/",
+    "timestamp": "2026-12-13T09:00:36+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-13T06:00:42-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Riacho Fundo, de 19 graus até 31 hoje.",
+      "tema": "temperatura",
+      "duracao_s": 21.89,
+      "turno": "manha"
+    }
   }
 }
