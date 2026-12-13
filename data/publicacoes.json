@@ -575,5 +575,20 @@
       "duracao_s": 21.89,
       "turno": "manha"
     }
+  },
+  "2026-12-13:noite": {
+    "status": "publicado",
+    "media_id": "18151205932606297",
+    "permalink": "https://www.instagram.com/reel/Dg5y0pmMQpK/",
+    "timestamp": "2026-12-13T21:00:28+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-13T18:00:33-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Em Ponte Alta, no Paranoá e em 26 de Setembro, previsão de até 23,5 milímetros de chuva. A temperatura fica parecida com a de hoje.",
+      "tema": "chuva",
+      "duracao_s": 22.24,
+      "turno": "noite"
+    }
   }
 }
