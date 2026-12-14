@@ -590,5 +590,20 @@
       "duracao_s": 22.24,
       "turno": "noite"
     }
+  },
+  "2026-12-14:manha": {
+    "status": "publicado",
+    "media_id": "18134214655695501",
+    "permalink": "https://www.instagram.com/reel/Dg7FOPKzpmk/",
+    "timestamp": "2026-12-14T09:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-14T06:00:39-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Organize hoje: Sudoeste/Octogonal, até 31 graus.",
+      "tema": "temperatura",
+      "duracao_s": 21.82,
+      "turno": "manha"
+    }
   }
 }
