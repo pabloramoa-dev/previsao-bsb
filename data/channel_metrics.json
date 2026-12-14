@@ -3,6 +3,14 @@
   "status": "partial",
   "errors": [
     {
+      "media_id": "17984322282159975",
+      "error": "HTTPError"
+    },
+    {
+      "media_id": "18124224892766462",
+      "error": "HTTPError"
+    },
+    {
       "media_id": "18047643296633235",
       "error": "HTTPError"
     },
@@ -53,21 +61,9 @@
     {
       "media_id": "17884427949548782",
       "error": "HTTPError"
-    },
-    {
-      "media_id": "17918635791517413",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "18033640616915077",
-      "error": "HTTPError"
-    },
-    {
-      "media_id": "18073948400786044",
-      "error": "HTTPError"
     }
   ],
-  "updated_at": "2026-12-13T05:58:42.325830+00:00",
+  "updated_at": "2026-12-14T05:41:41.498971+00:00",
   "account": "tempobsb",
   "comparacao_semanal_ganchos": []
 }
