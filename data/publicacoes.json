@@ -635,5 +635,20 @@
       "duracao_s": 21.57,
       "turno": "manha"
     }
+  },
+  "2026-12-15:noite": {
+    "status": "publicado",
+    "media_id": "17960183109339417",
+    "permalink": "https://www.instagram.com/reel/Dg-8aZJP1nu/",
+    "timestamp": "2026-12-15T21:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-15T18:00:41-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "No Riacho Fundo, em Ponte Alta e Sol Nascente/Pôr do Sol, previsão de até 10,6 milímetros de chuva. A temperatura fica parecida com a de hoje.",
+      "tema": "chuva",
+      "duracao_s": 27.13,
+      "turno": "noite"
+    }
   }
 }
