@@ -620,5 +620,20 @@
       "duracao_s": 22.89,
       "turno": "noite"
     }
+  },
+  "2026-12-15:manha": {
+    "status": "publicado",
+    "media_id": "18134917603699538",
+    "permalink": "https://www.instagram.com/reel/Dg9qBBjhAeJ/",
+    "timestamp": "2026-12-15T09:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-15T06:00:39-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Brazlândia, prepare-se para 28 graus hoje.",
+      "tema": "temperatura",
+      "duracao_s": 21.57,
+      "turno": "manha"
+    }
   }
 }
