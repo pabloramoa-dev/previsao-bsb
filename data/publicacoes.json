@@ -665,5 +665,20 @@
       "duracao_s": 21.42,
       "turno": "manha"
     }
+  },
+  "2026-12-16:noite": {
+    "status": "publicado",
+    "media_id": "17882980923565148",
+    "permalink": "https://www.instagram.com/reel/DhBhNJRAJLJ/",
+    "timestamp": "2026-12-16T21:00:30+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-16T18:00:37-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Em Santa Maria, Arniqueira e Água Quente, a chuva é mais provável entre 13 e 17 horas. A temperatura fica parecida com a de hoje.",
+      "tema": "chuva",
+      "duracao_s": 20.81,
+      "turno": "noite"
+    }
   }
 }
