@@ -680,5 +680,20 @@
       "duracao_s": 20.81,
       "turno": "noite"
     }
+  },
+  "2026-12-17:manha": {
+    "status": "publicado",
+    "media_id": "18014214776779714",
+    "permalink": "https://www.instagram.com/reel/DhCzmyDz35A/",
+    "timestamp": "2026-12-17T09:00:24+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-17T06:00:30-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Hoje, Plano Piloto pode chegar a 29 graus.",
+      "tema": "temperatura",
+      "duracao_s": 22.21,
+      "turno": "manha"
+    }
   }
 }
