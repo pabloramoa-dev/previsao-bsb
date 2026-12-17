@@ -695,5 +695,20 @@
       "duracao_s": 22.21,
       "turno": "manha"
     }
+  },
+  "2026-12-17:noite": {
+    "status": "publicado",
+    "media_id": "17870662758680423",
+    "permalink": "https://www.instagram.com/reel/DhEGAJLyKld/",
+    "timestamp": "2026-12-17T21:00:32+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-17T18:00:39-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Lago Norte, previsão de até 29 graus amanhã. Em relação a hoje, fica menos quente: a máxima cai cerca de 2 graus.",
+      "tema": "temperatura",
+      "duracao_s": 17.63,
+      "turno": "noite"
+    }
   }
 }
