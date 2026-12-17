@@ -2,6 +2,8 @@ name: Alerta diário — 10h BRT
 on:
   schedule:
     - cron: '0 13 * * *' # 10h de Brasília (UTC-3)
+  repository_dispatch:
+    types: [alertas]
   workflow_dispatch:
     inputs:
       dry_run:
@@ -101,7 +103,7 @@ jobs:
           test -s output/alertas/CAPA.jpg
       - name: Conferir autorização, pausa de migração e duplicidade
         id: liberacao
-        if: steps.render.outcome == 'success' && vars.BSB_AUTO_PUBLISH == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
+        if: steps.render.outcome == 'success' && vars.BSB_AUTO_PUBLISH == 'true' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && !inputs.dry_run))
         env:
           GH_TOKEN: ${{ github.token }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
