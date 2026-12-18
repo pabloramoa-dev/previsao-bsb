@@ -710,5 +710,20 @@
       "duracao_s": 17.63,
       "turno": "noite"
     }
+  },
+  "2026-12-18:manha": {
+    "status": "publicado",
+    "media_id": "18137138236841286",
+    "permalink": "https://www.instagram.com/reel/DhFYZXAhwLK/",
+    "timestamp": "2026-12-18T09:00:30+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-18T06:00:37-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Antes de sair: Taguatinga, 25 graus de máxima hoje.",
+      "tema": "temperatura",
+      "duracao_s": 13.65,
+      "turno": "manha"
+    }
   }
 }
