@@ -725,5 +725,20 @@
       "duracao_s": 13.65,
       "turno": "manha"
     }
+  },
+  "2026-12-18:noite": {
+    "status": "publicado",
+    "media_id": "18254962507313061",
+    "permalink": "https://www.instagram.com/reel/DhGqzZbIfNZ/",
+    "timestamp": "2026-12-18T21:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-18T18:00:40-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Santa Maria: a máxima chega a 28 graus amanhã. Em relação a hoje, fica mais quente: a máxima sobe cerca de 2 graus.",
+      "tema": "temperatura",
+      "duracao_s": 27.28,
+      "turno": "noite"
+    }
   }
 }
