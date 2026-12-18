@@ -478,6 +478,8 @@ def main():
     def node(*cmd):
         subprocess.run(["node",str(cli),*map(str,cmd)],check=True,cwd=HF,env=env)
     node("lint",HF)
+    # Braços de Bia/Bira: auditoria quadro a quadro (só bloqueia com PREVISAO_ANATOMIA_ESTRITA=1)
+    subprocess.run(["node",str(ROOT/"video"/"validate-anatomy.mjs"),str(HF)],check=True,cwd=HF,env=env)
     node("render",HF,"--output",output,"--quality","standard","--workers","2")
     run("ffprobe","-v","error","-show_entries","stream=codec_name,width,height",
         "-of","default=noprint_wrappers=1",output)
