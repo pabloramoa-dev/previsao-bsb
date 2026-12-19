@@ -755,5 +755,20 @@
       "duracao_s": 22.32,
       "turno": "manha"
     }
+  },
+  "2026-12-19:noite": {
+    "status": "publicado",
+    "media_id": "17956192521053795",
+    "permalink": "https://www.instagram.com/reel/DhJPmEbhYUe/",
+    "timestamp": "2026-12-19T21:00:26+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-19T18:00:36-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Jardim Botânico, máxima prevista amanhã: 30 graus.",
+      "tema": "temperatura",
+      "duracao_s": 20.2,
+      "turno": "noite"
+    }
   }
 }
