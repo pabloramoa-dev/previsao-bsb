@@ -770,5 +770,20 @@
       "duracao_s": 20.2,
       "turno": "noite"
     }
+  },
+  "2026-12-20:manha": {
+    "status": "publicado",
+    "media_id": "18150545254608675",
+    "permalink": "https://www.instagram.com/reel/DhKiAKPCvgP/",
+    "timestamp": "2026-12-20T09:00:42+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-20T06:00:48-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Em SIA, hoje, máxima de 30 graus.",
+      "tema": "temperatura",
+      "duracao_s": 20.38,
+      "turno": "manha"
+    }
   }
 }
