@@ -295,10 +295,13 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
                             f"previsto {quando}: até {mm} milímetros no dia, com risco de alagamentos."),
                     "tipo": "gancho", "dados": {"numero": f"{mm} mm",
                     "sub": pico["nome"].upper(), "titulo": "GRANDE VOLUME DE CHUVA"}}
-    # Boletim útil (10/12/2026): a voz não lê o quadro inteiro, só a faixa.
-    lo=min(c["max"] for c in cidades); hi=max(c["max"] for c in cidades)
-    resumo=(f"Máxima de {hi} graus em todo o DF." if lo==hi else
-            f"Máximas de {lo} a {hi} graus. Confira sua região no quadro.")
+    # Narra todas as localidades na mesma ordem e com os mesmos dados do quadro.
+    # A cena acompanha o áudio completo, dando tempo para conferir cada linha.
+    hi=max(c["max"] for c in cidades)
+    resumo=" ".join(
+        f"{c['nome']}: mínima de {c['min']} graus e máxima de {c['max']} graus."
+        for c in cidades
+    )
     quadro={"fala":resumo,
        "tipo":"resumo","dados":{"titulo":"TEMPERATURAS NO DF","cidades":cidades}}
     arr=[primeira]
