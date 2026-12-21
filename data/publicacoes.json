@@ -785,5 +785,20 @@
       "duracao_s": 20.38,
       "turno": "manha"
     }
+  },
+  "2026-12-21:manha": {
+    "status": "publicado",
+    "media_id": "18118049714522734",
+    "permalink": "https://www.instagram.com/reel/DhNGybhSgpS/",
+    "timestamp": "2026-12-21T09:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-21T06:00:40-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Confira Ceilândia: 29 graus de máxima hoje.",
+      "tema": "temperatura",
+      "duracao_s": 31.18,
+      "turno": "manha"
+    }
   }
 }
