@@ -800,5 +800,20 @@
       "duracao_s": 31.18,
       "turno": "manha"
     }
+  },
+  "2026-12-21:noite": {
+    "status": "publicado",
+    "media_id": "18118572788177597",
+    "permalink": "https://www.instagram.com/reel/DhOZLjRh2AB/",
+    "timestamp": "2026-12-21T21:00:31+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-21T18:00:38-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Água Quente, máxima de 32 graus e mínima de 19 amanhã. A temperatura fica parecida com a de hoje. E a chuva de hoje dá uma trégua.",
+      "tema": "temperatura",
+      "duracao_s": 37.26,
+      "turno": "noite"
+    }
   }
 }
