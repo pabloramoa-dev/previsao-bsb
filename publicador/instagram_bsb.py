@@ -201,7 +201,7 @@ VARIANTES_UPLOAD = [
 
 def _criar_container(c: dict, legenda: str, capa_ms: int) -> tuple[str, str]:
     corpo = {"media_type": "REELS", "upload_type": "resumable",
-             "caption": legenda, "share_to_feed": "true"}
+             "caption": legenda, "share_to_feed": "true", "is_ai_generated": "true"}
     if capa_ms > 0:
         corpo["thumb_offset"] = str(capa_ms)
     cont = _req("POST", f"{c['base']}/{c['user']}/media", c, data=corpo)

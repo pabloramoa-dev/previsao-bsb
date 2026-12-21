@@ -73,7 +73,7 @@ def main():
         if not rec.get(key):
             pedido={"media_type":tipo}
             if tipo=="REELS":
-                pedido.update(caption=caption,share_to_feed="true")
+                pedido.update(caption=caption,share_to_feed="true",is_ai_generated="true")
                 if args.capa_url: pedido["cover_url"]=args.capa_url
             if args.video_url: pedido["video_url"]=args.video_url
             else: pedido["upload_type"]="resumable"

@@ -42,7 +42,7 @@ def main():
     base = f"https://graph.facebook.com/{version}"
     auth = {"access_token": token}
     payload = dict(auth, media_type="REELS", upload_type="resumable",
-                   share_to_feed="true", caption=caption)
+                   share_to_feed="true",is_ai_generated="true", caption=caption)
     container = request(f"{base}/{ig_id}/media", urlencode(payload).encode("utf-8"))
     container_id = container["id"]
     uri = container.get("uri", "")

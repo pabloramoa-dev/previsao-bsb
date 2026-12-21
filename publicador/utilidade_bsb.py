@@ -59,7 +59,7 @@ def main():
             sha=check(gh("PUT",endpoint,json=body))["content"]["sha"]
         save()
         payload={"media_type":kind,"upload_type":"resumable"}
-        if kind=="REELS": payload.update(caption=caption,share_to_feed="true",thumb_offset="2000")
+        if kind=="REELS": payload.update(caption=caption,share_to_feed="true",is_ai_generated="true",thumb_offset="2000")
         cont=graph("POST",c["user"]+"/media",data=payload)
         cid=str(cont["id"]); uri=cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{c['versao']}/{cid}"
         if not cid.isdecimal() or urlparse(uri).scheme!="https" or urlparse(uri).hostname!="rupload.facebook.com":
