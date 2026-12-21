@@ -104,7 +104,7 @@ jobs:
         with:
           name: UTILIDADE-BSB-${{ github.run_id }}
           path: output/
-          retention-days: 7
+          retention-days: 3
       - name: Aguardar horário de publicação
         if: steps.qa.outputs.pronto == 'true' && vars.BSB_UTILIDADE_APROVADA == 'true' && (github.event_name == 'schedule' || github.event_name == 'repository_dispatch' || (github.event_name == 'workflow_dispatch' && inputs.publicar) || (github.event_name == 'push' && vars.BSB_AUTO_PUBLISH == 'true' && contains(github.event.head_commit.message, '[publicar-utilidade-bsb]')))
         run: python -m publicador.aguardar_horario publicar --alvo 20:00

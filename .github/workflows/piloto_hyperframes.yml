@@ -110,5 +110,5 @@ jobs:
             output/LEGENDA.txt
             output/work_bsb/roteiro.txt
             output/work_bsb/pacote.json
-          retention-days: 7
+          retention-days: 3
           if-no-files-found: error
