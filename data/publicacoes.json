@@ -815,5 +815,20 @@
       "duracao_s": 37.26,
       "turno": "noite"
     }
+  },
+  "2026-12-22:manha": {
+    "status": "publicado",
+    "media_id": "18115793252625362",
+    "permalink": "https://www.instagram.com/reel/DhPrlO4B8zG/",
+    "timestamp": "2026-12-22T09:00:44+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-22T06:00:59-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Samambaia: temperatura máxima prevista de 30 graus hoje.",
+      "tema": "temperatura",
+      "duracao_s": 29.69,
+      "turno": "manha"
+    }
   }
 }
