@@ -845,5 +845,20 @@
       "duracao_s": 33.72,
       "turno": "noite"
     }
+  },
+  "2026-12-23:manha": {
+    "status": "publicado",
+    "media_id": "18000111579066731",
+    "permalink": "https://www.instagram.com/reel/DhSQYUcODgs/",
+    "timestamp": "2026-12-23T09:00:35+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-23T06:00:43-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Sudoeste/Octogonal, até 30 graus na previsão de hoje.",
+      "tema": "temperatura",
+      "duracao_s": 31.27,
+      "turno": "manha"
+    }
   }
 }
