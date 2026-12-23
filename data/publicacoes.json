@@ -860,5 +860,20 @@
       "duracao_s": 31.27,
       "turno": "manha"
     }
+  },
+  "2026-12-23:noite": {
+    "status": "publicado",
+    "media_id": "17894178015478636",
+    "permalink": "https://www.instagram.com/reel/DhTi7LJi8HG/",
+    "timestamp": "2026-12-23T21:01:54+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-23T18:02:01-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Riacho Fundo II: umidade pode cair a 30 por cento amanhã. A temperatura fica parecida com a de hoje.",
+      "tema": "umidade",
+      "duracao_s": 38.18,
+      "turno": "noite"
+    }
   }
 }
