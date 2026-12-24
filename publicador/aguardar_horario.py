@@ -22,6 +22,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import math
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -44,7 +45,9 @@ def segundos_de_espera(alvo: str, antes_min: int = 0,
     """Quanto falta até ALVO - antes_min. Zero se o momento já passou."""
     referencia = referencia or agora()
     marco = momento(alvo, referencia) - timedelta(minutes=antes_min)
-    return max(0, int((marco - referencia).total_seconds()))
+    # Arredonda para CIMA: truncar acordava às 19:59:59 e a edição das 20h era
+    # recusada por "fora da janela" (22 e 23/12/2026).
+    return max(0, math.ceil((marco - referencia).total_seconds()))
 
 
 def dentro_do_prazo(prazo: str, referencia: datetime | None = None) -> bool:
