@@ -357,8 +357,8 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
         dicas=list(dict.fromkeys(d for d in dicas if not (d=="beba água" and any("hidrate" in x for x in dicas))))
         fala=(dicas[0] if len(dicas)==1 else ", ".join(dicas[:-1])+" e "+dicas[-1])+"."
         arr.append({"fala":fala[0].upper()+fala[1:],"tipo":"frase","dados":{}})
-    arr.append({"fala":"Comente sua região que a gente responde.",
-                "tipo":"cta","dados":{"chamada":"COMENTE SUA REGIÃO","sub":"@tempobsb"}})
+    arr.append({"fala":"Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.",
+                "tipo":"cta","dados":{"chamada":"DIGITE SUA CIDADE","sub":"@tempobsb"}})
     return arr
 
 def palavras(text,ini,fim):
@@ -471,7 +471,7 @@ def main():
         f"{beats[0]['fala']}\nPrevisão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
         "\n".join(f"{c['nome']}: {c['min']}° a {c['max']}°" for c in cidades)+
         "".join("\n"+("🌧️ " if b["dados"].get("tema")=="chuva" else "💡 ")+b["fala"] for b in beats[1:-1] if b["tipo"] in ("gancho","frase"))+
-        "\n\nComente sua região que a gente responde 👇\nDados: MET Norway (CC BY 4.0). Não substitui alertas da Defesa Civil.\n#TempoBSB #Brasilia #DF",encoding="utf-8")
+        "\n\nDigite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada. 👇\nDados: MET Norway (CC BY 4.0). Não substitui alertas da Defesa Civil.\n#TempoBSB #Brasilia #DF",encoding="utf-8")
     if args.so_html:
         print("HTML HyperFrames produzido:",HF/"index.html")
         return

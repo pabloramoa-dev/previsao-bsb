@@ -93,6 +93,11 @@ def painel_oficial(rel):
     return padrao(avisos,rel["local"],rel["canal"],datetime.fromisoformat(rel["emitido_em"]),TZ)
 
 def batidas(rel):
+    from fala_final import encerrar   # todo vídeo termina com a mesma fala
+    return encerrar(_batidas(rel), manter_texto=True)
+
+
+def _batidas(rel):
     if rel.get('modo','').startswith('aviso_oficial_') and rel.get('avisos_oficiais_correspondentes'):
         return painel_oficial(rel)[0]
     textos, _=montar(rel)

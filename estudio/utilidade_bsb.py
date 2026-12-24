@@ -359,7 +359,7 @@ def main():
         fala=prefixo+p["titulo"].rstrip(".")+". "+p["detalhe"]+" Fonte: "+p["fonte"]+"."
         beats.append(card(fala,p["titulo"],f"{d:%d/%m} — "+p["fonte"]))
     beats.append({"fala":f"Para amanhã, nas regiões monitoradas, previsão de {min(c['min'] for c in cidades)} a {max(c['max'] for c in cidades)} graus.","tipo":"resumo","dados":{"titulo":"TEMPO PARA AMANHÃ","cidades":cidades}})
-    beats.append({"fala":"Siga o Tempo BSB e compartilhe com quem mora no Distrito Federal. Qual é a sua região? Comente para receber a previsão atualizada.","tipo":"cta","dados":{"chamada":"SIGA O TEMPO BSB","sub":"@tempobsb"}})
+    beats.append({"fala":"Siga o Tempo BSB e compartilhe com quem mora no Distrito Federal. Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.","tipo":"cta","dados":{"chamada":"SIGA O TEMPO BSB","sub":"@tempobsb"}})
     def compor(p):
         for c in p["cenas"]:
             b=p["batidas"][c["batidas"][0]]

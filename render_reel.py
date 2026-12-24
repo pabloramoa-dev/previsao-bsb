@@ -68,7 +68,7 @@ def main():
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         segments = []
-        cenas = areas + ["Comente sua cidade · Digite aqui o nome da sua cidade que eu te falo a previsão atualizada."]
+        cenas = areas + ["Comente sua cidade · Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada."]
         for i, row in enumerate(cenas, start=1):
             region, sentence = row.split(" · ", 1)
             image = tmp / f"{i:02d}.png"
