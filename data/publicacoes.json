@@ -875,5 +875,20 @@
       "duracao_s": 38.18,
       "turno": "noite"
     }
+  },
+  "2026-12-24:manha": {
+    "status": "publicado",
+    "media_id": "18430765054159039",
+    "permalink": "https://www.instagram.com/reel/DhU1LKUhtIc/",
+    "timestamp": "2026-12-24T09:00:35+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-24T06:00:44-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "São Sebastião: umidade pode cair a 29 por cento hoje.",
+      "tema": "umidade",
+      "duracao_s": 34.98,
+      "turno": "manha"
+    }
   }
 }
