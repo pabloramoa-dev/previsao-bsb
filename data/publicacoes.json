@@ -890,5 +890,20 @@
       "duracao_s": 34.98,
       "turno": "manha"
     }
+  },
+  "2026-12-24:noite": {
+    "status": "publicado",
+    "media_id": "18350830108256282",
+    "permalink": "https://www.instagram.com/reel/DhWHvR4CPn2/",
+    "timestamp": "2026-12-24T21:02:06+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-24T18:02:12-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Santa Maria: umidade pode cair a 25 por cento amanhã. Em relação a hoje, fica mais quente: a máxima sobe cerca de 2 graus.",
+      "tema": "umidade",
+      "duracao_s": 41.57,
+      "turno": "noite"
+    }
   }
 }
