@@ -905,5 +905,20 @@
       "duracao_s": 41.57,
       "turno": "noite"
     }
+  },
+  "2026-12-25:manha": {
+    "status": "publicado",
+    "media_id": "18240750631322676",
+    "permalink": "https://www.instagram.com/reel/DhXZ-a4KZmS/",
+    "timestamp": "2026-12-25T09:00:42+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-25T06:00:50-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Recanto das Emas: umidade pode cair a 26 por cento hoje.",
+      "tema": "umidade",
+      "duracao_s": 36.82,
+      "turno": "manha"
+    }
   }
 }
