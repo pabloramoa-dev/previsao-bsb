@@ -920,5 +920,20 @@
       "duracao_s": 36.82,
       "turno": "manha"
     }
+  },
+  "2026-12-25:noite": {
+    "status": "publicado",
+    "media_id": "17923446726512981",
+    "permalink": "https://www.instagram.com/reel/DhYsXe6h6nw/",
+    "timestamp": "2026-12-25T21:00:36+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-25T18:00:44-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Lago Sul: umidade pode cair a 27 por cento amanhã. A temperatura fica parecida com a de hoje.",
+      "tema": "umidade",
+      "duracao_s": 39.35,
+      "turno": "noite"
+    }
   }
 }
