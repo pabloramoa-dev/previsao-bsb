@@ -935,5 +935,20 @@
       "duracao_s": 39.35,
       "turno": "noite"
     }
+  },
+  "2026-12-26:manha": {
+    "status": "publicado",
+    "media_id": "17962365087296382",
+    "permalink": "https://www.instagram.com/reel/DhZ-wl_vk2k/",
+    "timestamp": "2026-12-26T09:00:31+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-26T06:00:38-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Plano Piloto: umidade pode cair a 30 por cento hoje.",
+      "tema": "umidade",
+      "duracao_s": 36.03,
+      "turno": "manha"
+    }
   }
 }
