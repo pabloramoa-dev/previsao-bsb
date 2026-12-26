@@ -950,5 +950,20 @@
       "duracao_s": 36.03,
       "turno": "manha"
     }
+  },
+  "2026-12-26:noite": {
+    "status": "publicado",
+    "media_id": "18129882658928648",
+    "permalink": "https://www.instagram.com/reel/DhbRKdopEIW/",
+    "timestamp": "2026-12-26T21:00:36+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-26T18:00:43-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Planaltina: umidade pode cair a 20 por cento amanhã. A temperatura fica parecida com a de hoje.",
+      "tema": "umidade",
+      "duracao_s": 39.52,
+      "turno": "noite"
+    }
   }
 }
