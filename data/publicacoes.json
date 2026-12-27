@@ -980,5 +980,20 @@
       "duracao_s": 36.26,
       "turno": "manha"
     }
+  },
+  "2026-12-27:noite": {
+    "status": "publicado",
+    "media_id": "18106531862420422",
+    "permalink": "https://www.instagram.com/reel/Dhd2FnKhIRy/",
+    "timestamp": "2026-12-27T21:01:51+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-27T18:01:58-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Amanhã tem alerta vermelho de onda de calor em Brasília, no Distrito Federal.",
+      "tema": "calor",
+      "duracao_s": 57.61,
+      "turno": "noite"
+    }
   }
 }
