@@ -3,7 +3,7 @@ from datetime import datetime
 from pathlib import Path
 from tools.alerta_14h import validar, TZ
 
-ROTULOS = {"granizo":"possibilidade de granizo", "temporal":"risco de temporal",
+ROTULOS = {"calor":"onda de calor", "granizo":"possibilidade de granizo", "temporal":"risco de temporal",
            "chuva":"chuva intensa", "vento":"ventos fortes", "ciclone":"risco associado a ciclone", "tornado":"risco de tornado", "alagamento":"risco de alagamento", "inundacao":"risco de inundação", "enxurrada":"risco de enxurrada", "deslizamento":"risco de deslizamento"}
 
 def area_oficial(nomes):
@@ -54,6 +54,7 @@ def montar(rel):
         a=oficiais[0]
         oficial=f" {a['fonte']} também possui aviso de {a['evento'].lower()} para " + area_oficial(a.get("cidades", [])) + ". "
     orientacoes={
+        "calor":"Beba água e evite o sol forte. Atenção com idosos e crianças.",
         "alagamento":"Não atravesse ruas alagadas, nem a pé nem de carro.",
         "inundacao":"Afaste-se de rios e áreas inundáveis. Não atravesse água corrente.",
         "enxurrada":"Afaste-se de córregos e vias com água corrente.",
