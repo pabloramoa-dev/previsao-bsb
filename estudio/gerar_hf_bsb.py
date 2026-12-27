@@ -386,6 +386,35 @@ def audio_cama(dur,sr,path):
         stereo=np.stack((x,x),axis=1)
         w.writeframes((stereo*32767).astype(np.int16).tobytes())
 
+def aviso_de_amanha(dia):
+    """Aviso do INMET já consultado (alerta_amanha.py). Sem arquivo ou com erro: Reel normal."""
+    try:
+        dados=json.loads((ROOT/"output"/"alerta_amanha.json").read_text(encoding="utf-8")).get("alerta_amanha") or {}
+        if dados.get("data")!=str(dia):
+            return None
+        from tools.pico_df import estimar
+        dados["graves"]=estimar(dados.get("graves") or [],datetime.now(FUSO),dia)
+        return {"forecast":{"tomorrow":{"date":str(dia)}},"alerta_amanha":dados}
+    except Exception as exc:
+        print("[alerta_amanha] Reel sem o bloco de alerta:",repr(exc))
+        return None
+
+def abrir_com_aviso(beats,aviso):
+    """Reel das 18h: abre com o aviso do INMET para amanhã, se houver."""
+    if not aviso:
+        return beats
+    try:
+        from alerta_completo import abrir_noite
+        copia=[dict(b,dados=dict(b.get("dados") or {})) for b in beats]
+        # O que sai antes se o vídeo passar de 60 s (limite do Story); a abertura fica.
+        for i,b in enumerate(copia):
+            if b["tipo"] not in ("resumo","cta"):
+                b["dados"]["ordem_corte"]=5 if i==0 else 1 if b["tipo"]=="frase" else 3
+        return abrir_noite(copia,aviso)
+    except Exception as exc:
+        print("[alerta_amanha] bloco não aplicado:",repr(exc))
+        return beats
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--personagem",choices=VOZES,default="bira")
@@ -410,6 +439,9 @@ def main():
         pass  # CTA curto já está no roteiro (10/12/2026)
         beats[-1]["legenda"] = beats[-1]["fala"]
         beats[-1]["dados"]["chamada"] = "COMENTE SUA CIDADE"
+    originais=beats           # a legenda e o rodízio continuam com o roteiro da previsão
+    aviso=aviso_de_amanha(dia) if args.day_offset==1 and not args.alerta else None
+    beats=abrir_com_aviso(beats,aviso)
     output=Path(args.out).resolve()
     output.parent.mkdir(parents=True,exist_ok=True)
     assets=HF/"assets"/"audio"
@@ -417,14 +449,23 @@ def main():
     work=output.parent/"work_bsb"
     work.mkdir(parents=True,exist_ok=True)
     roteiro=work/"roteiro.txt"
-    roteiro.write_text("\n".join(x["fala"] for x in beats),encoding="utf-8")
     voz,speed,gap=VOZES[args.personagem]
     raw=work/"raw.wav"
     seg_file=work/"segs.json"
-    run(sys.executable,ROOT/"estudio"/"kokoro.py",roteiro,
-       "--voz",voz,"--speed",str(speed),"--gap",str(gap),
-       "--out",raw,"--seg-json",seg_file)
-    segs=json.loads(seg_file.read_text(encoding="utf-8"))
+    def narrar(beats):
+        roteiro.write_text("\n".join(x["fala"] for x in beats),encoding="utf-8")
+        run(sys.executable,ROOT/"estudio"/"kokoro.py",roteiro,
+           "--voz",voz,"--speed",str(speed),"--gap",str(gap),
+           "--out",raw,"--seg-json",seg_file)
+        return json.loads(seg_file.read_text(encoding="utf-8"))
+    segs=narrar(beats)
+    if len(beats)>len(originais):      # com aviso: o mesmo vídeo vai para o Story, até 60 s
+        from alerta_completo import caber_no_story
+        for _ in range(3):             # corta, narra e mede de novo
+            beats,mudou=caber_no_story(beats,[s["fim"]-s["ini"] for s in segs])
+            if not mudou: break
+            print(f"[alerta_amanha] roteiro ajustado para o Story: {len(beats)} batidas")
+            segs=narrar(beats)
     audio=assets/"narracao.wav"
     run("ffmpeg","-y","-v","error","-i",raw,"-af",
         "highpass=f=80,acompressor=threshold=-18dB:ratio=2:attack=8:release=180,volume=1.1",
@@ -437,7 +478,7 @@ def main():
     samples=np.pad(samples,(0,npad))
     cues=gerar_cues(samples,sr,fps=30)
     cenas=[]
-    tipos={"gancho":"numero","resumo":"quadro","alerta":"alerta","cta":"cta","frase":"frase"}
+    tipos={"gancho":"numero","resumo":"quadro","alerta":"alerta","cta":"cta","frase":"frase","nenhum":"frase"}
     cuts=[]
     all_words=[]
     for i,(beat,seg) in enumerate(zip(beats,segs)):
@@ -459,7 +500,7 @@ def main():
         "data":str(hoje),"data_ext":data_ext,"data_previsao":str(dia),"hora":"18:00" if args.day_offset else "06:00",
         "ceu":ceu,"alerta":args.alerta,"cidades":cidades,"batidas":beats,"cenas":cenas,"cortes":cuts,
         "rodizio":{"data_publicacao":str(hoje),"turno":turno,
-                  "localidade_abertura":beats[0]["dados"].get("local") or cidades[abertura]["nome"],
+                  "localidade_abertura":originais[0]["dados"].get("local") or cidades[abertura]["nome"],
                   "localidades":[c["nome"] for c in cidades]},
         "transicoes":["whip-pan"]*len(cuts),"palavras":all_words,
         "boca":[[q["start"],q["value"]] for q in cues],"direcao":[],
@@ -467,11 +508,17 @@ def main():
     (work/"pacote.json").write_text(json.dumps(pacote,ensure_ascii=False,indent=2),encoding="utf-8")
     (HF/"index.html").write_text(compor(pacote),encoding="utf-8")
     if not args.alerta:
-        (output.parent/"LEGENDA.txt").write_text(
-        f"{beats[0]['fala']}\nPrevisão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
+        legenda=(
+        f"{originais[0]['fala']}\nPrevisão {'de amanhã' if args.day_offset else 'de hoje'} no DF • {dia:%d/%m/%Y}\n"+
         "\n".join(f"{c['nome']}: {c['min']}° a {c['max']}°" for c in cidades)+
-        "".join("\n"+("🌧️ " if b["dados"].get("tema")=="chuva" else "💡 ")+b["fala"] for b in beats[1:-1] if b["tipo"] in ("gancho","frase"))+
-        "\n\nDigite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada. 👇\nDados: MET Norway (CC BY 4.0). Não substitui alertas da Defesa Civil.\n#TempoBSB #Brasilia #DF",encoding="utf-8")
+        "".join("\n"+b["fala"] for b in originais[1:-1] if b["tipo"] in ("gancho","frase"))+
+        "\n\nDigite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.\nDados: MET Norway (CC BY 4.0). Não substitui alertas da Defesa Civil.\n#TempoBSB #Brasilia #DF")
+        try:   # bloco do aviso no topo da legenda das 18h
+            from alerta_completo import legenda_noite
+            legenda=legenda_noite(legenda,aviso)
+        except Exception as exc:
+            print("[alerta_amanha] legenda sem o bloco de alerta:",repr(exc))
+        (output.parent/"LEGENDA.txt").write_text(legenda,encoding="utf-8")
     if args.so_html:
         print("HTML HyperFrames produzido:",HF/"index.html")
         return
@@ -489,6 +536,8 @@ def main():
     if output.stat().st_size < 100000:raise RuntimeError("MP4 pequeno demais")
     primeira_fim = cuts[0] if cuts else dur
     capa_s = min(0.55, max(0.1, primeira_fim * 0.45))
+    if cenas[0]["tipo"]=="alerta" and not args.alerta and primeira_fim>2:
+        capa_s=1.6           # painel do aviso já inteiro na tela
     run("ffmpeg","-y","-v","error","-ss",str(capa_s),"-i",output,
         "-frames:v","1",output.with_name("CAPA.jpg"))
     print("MP4 HyperFrames pronto:",output)

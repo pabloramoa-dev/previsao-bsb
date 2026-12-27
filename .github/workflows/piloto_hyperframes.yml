@@ -66,6 +66,14 @@ jobs:
           for font in Regular Bold ExtraBold Black; do
             curl -fsSL --retry 3 -o "hyperframes/assets/fonts/Poppins-${font}.ttf" "https://raw.githubusercontent.com/google/fonts/main/ofl/poppins/Poppins-${font}.ttf" || true
           done
+      # Falha do INMET não para o Reel: o erro fica no log e o vídeo sai sem o bloco.
+      - name: Avisos do INMET válidos para amanhã
+        if: inputs.personagem != 'bira'
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          pip install -q requests
+          python fontes_reserva.py -- alerta_amanha output/alerta_amanha.json
       - name: Gerar piloto com previsão atual (sem publicar)
         env:
           BSB_PERSONAGEM: ${{ inputs.personagem }}

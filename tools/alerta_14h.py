@@ -254,6 +254,8 @@ def verificar(agora=None):
     aviso=aviso_oficial_prioritario(avisos,agora)
     if aviso:
         avisos=[aviso]+[a for a in avisos if a is not aviso]
+        from tools.pico_df import estimar      # opcional: sem ele o alerta sai igual
+        avisos=estimar(avisos,agora)
         return {"data":agora.date().isoformat(),"emitido_em":agora.isoformat(),
                 "local":CONFIG["label"],"canal":CONFIG["handle"],"uf":CONFIG["uf"],
                 "modelos":[],"url_modelos":FORECAST,"eventos":[{"tipo":a["tipo"],
