@@ -995,5 +995,20 @@
       "duracao_s": 57.61,
       "turno": "noite"
     }
+  },
+  "2026-12-28:manha": {
+    "status": "publicado",
+    "media_id": "18480497455189776",
+    "permalink": "https://www.instagram.com/reel/DhfIbfJowOX/",
+    "timestamp": "2026-12-28T09:01:15+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-28T06:01:23-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Riacho Fundo: umidade pode cair a 28 por cento hoje.",
+      "tema": "umidade",
+      "duracao_s": 43.88,
+      "turno": "manha"
+    }
   }
 }
