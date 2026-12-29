@@ -1025,5 +1025,20 @@
       "duracao_s": 50.6,
       "turno": "noite"
     }
+  },
+  "2026-12-29:manha": {
+    "status": "publicado",
+    "media_id": "17888959569525354",
+    "permalink": "https://www.instagram.com/reel/DhhtJg5zo_I/",
+    "timestamp": "2026-12-29T09:00:34+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-29T06:00:41-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "SIA: umidade pode cair a 29 por cento hoje.",
+      "tema": "umidade",
+      "duracao_s": 35.86,
+      "turno": "manha"
+    }
   }
 }
