@@ -452,6 +452,14 @@ def main():
     if not args.alerta:            # cada cidade falada uma vez; quadro logo após a abertura
         from direto_ao_quadro import direto
         beats=direto(sem_cidades_na_chuva(beats))
+        # O alerta que abriu as 18h aconteceu? Diz logo depois do quadro (previsto_confirmado.py).
+        import previsto_confirmado as pc
+        confirmacao=pc.tentar(turno)
+        beats=pc.inserir(beats,confirmacao)
+        for b in beats:            # nesta arte, `sub` é o lugar e `titulo` o rótulo
+            if b.get("dados",{}).get("previsto_confirmado") and b["dados"].get("local"):
+                b["dados"]["sub"]=b["dados"]["local"]
+        registro_previsto=pc.no_registro({},beats,aviso,confirmacao)
     output=Path(args.out).resolve()
     output.parent.mkdir(parents=True,exist_ok=True)
     assets=HF/"assets"/"audio"
@@ -515,6 +523,7 @@ def main():
         "transicoes":["whip-pan"]*len(cuts),"palavras":all_words,
         "boca":[[q["start"],q["value"]] for q in cues],"direcao":[],
         "dicas_praticas":["Previsão por região administrativa","Fonte: MET Norway (CC BY 4.0)"]}
+    if not args.alerta: pacote["registro_previsto"]=registro_previsto
     (work/"pacote.json").write_text(json.dumps(pacote,ensure_ascii=False,indent=2),encoding="utf-8")
     (HF/"index.html").write_text(compor(pacote),encoding="utf-8")
     if not args.alerta:
@@ -528,6 +537,7 @@ def main():
             legenda=legenda_noite(legenda,aviso)
         except Exception as exc:
             print("[alerta_amanha] legenda sem o bloco de alerta:",repr(exc))
+        legenda=pc.na_legenda(legenda)
         (output.parent/"LEGENDA.txt").write_text(legenda,encoding="utf-8")
     if args.so_html:
         print("HTML HyperFrames produzido:",HF/"index.html")
