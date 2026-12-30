@@ -346,17 +346,6 @@ def batidas(cidades,amanha,destaque_indice=0,data_previsao=None):
         arr.append({"fala":fala,"tipo":"gancho","dados":{"numero":f"{max(sens)}°","sub":quente["nome"].upper(),
                     "titulo":"SENSAÇÃO TÉRMICA","tema":"calor","local":quente["nome"]}})
     arr.append(quadro)
-    dicas=[]
-    if hi>=32 or (sens and max(sens)>=32): dicas.append("beba água")
-    if uv is not None and uv>=8: dicas.append("use protetor")
-    umin=[c["umidade_min"] for c in cidades if isinstance(c.get("umidade_min"),(int,float))]
-    if umin and min(umin)<=30: dicas.append("evite exercício no meio da tarde")
-    if chuvosas:
-        dicas.append("leve guarda-chuva se for sair "+periodo(picos[0]) if picos else "leve guarda-chuva")
-    if dicas:
-        dicas=list(dict.fromkeys(d for d in dicas if not (d=="beba água" and any("hidrate" in x for x in dicas))))
-        fala=(dicas[0] if len(dicas)==1 else ", ".join(dicas[:-1])+" e "+dicas[-1])+"."
-        arr.append({"fala":fala[0].upper()+fala[1:],"tipo":"frase","dados":{}})
     arr.append({"fala":"Digite o nome da sua cidade aqui embaixo que eu te envio a previsão atualizada.",
                 "tipo":"cta","dados":{"chamada":"DIGITE SUA CIDADE","sub":"@tempobsb"}})
     return arr
