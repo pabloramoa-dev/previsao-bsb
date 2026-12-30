@@ -1040,5 +1040,20 @@
       "duracao_s": 35.86,
       "turno": "manha"
     }
+  },
+  "2026-12-30:manha": {
+    "status": "publicado",
+    "media_id": "18157454752568453",
+    "permalink": "https://www.instagram.com/reel/DhkR8SmPSgU/",
+    "timestamp": "2026-12-30T09:00:44+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-30T06:00:51-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Em SCIA/Estrutural, hoje, máxima de 31 graus.",
+      "tema": "temperatura",
+      "duracao_s": 20.52,
+      "turno": "manha"
+    }
   }
 }
