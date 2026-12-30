@@ -415,6 +415,12 @@ def abrir_com_aviso(beats,aviso):
         print("[alerta_amanha] bloco não aplicado:",repr(exc))
         return beats
 
+def sem_cidades_na_chuva(beats):
+    """A hora da chuva vale para o DF; as cidades são faladas só no quadro (a legenda segue completa)."""
+    import re
+    regra=re.compile(r"^(?:Em|No) [^.:]+?, (?=a chuva é mais provável entre|previsão de até [\d.,]+ milímetros de chuva)")
+    return [dict(b,fala=regra.sub("No Distrito Federal, ",b["fala"])) for b in beats]
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--personagem",choices=VOZES,default="bira")
@@ -442,6 +448,10 @@ def main():
     originais=beats           # a legenda e o rodízio continuam com o roteiro da previsão
     aviso=aviso_de_amanha(dia) if args.day_offset==1 and not args.alerta else None
     beats=abrir_com_aviso(beats,aviso)
+    com_aviso=len(beats)>len(originais)
+    if not args.alerta:            # cada cidade falada uma vez; quadro logo após a abertura
+        from direto_ao_quadro import direto
+        beats=direto(sem_cidades_na_chuva(beats))
     output=Path(args.out).resolve()
     output.parent.mkdir(parents=True,exist_ok=True)
     assets=HF/"assets"/"audio"
@@ -459,7 +469,7 @@ def main():
            "--out",raw,"--seg-json",seg_file)
         return json.loads(seg_file.read_text(encoding="utf-8"))
     segs=narrar(beats)
-    if len(beats)>len(originais):      # com aviso: o mesmo vídeo vai para o Story, até 60 s
+    if com_aviso:      # com aviso: o mesmo vídeo vai para o Story, até 60 s
         from alerta_completo import caber_no_story
         for _ in range(3):             # corta, narra e mede de novo
             beats,mudou=caber_no_story(beats,[s["fim"]-s["ini"] for s in segs])
