@@ -30,6 +30,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import localizacao_capital
 import requests
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -204,7 +205,8 @@ def _criar_container(c: dict, legenda: str, capa_ms: int) -> tuple[str, str]:
              "caption": legenda, "share_to_feed": "true", "is_ai_generated": "true"}
     if capa_ms > 0:
         corpo["thumb_offset"] = str(capa_ms)
-    cont = _req("POST", f"{c['base']}/{c['user']}/media", c, data=corpo)
+    cont = localizacao_capital.criar(
+        lambda dados: _req("POST", f"{c['base']}/{c['user']}/media", c, data=dados), corpo)
     cid = cont["id"]
     uri = cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{c['versao']}/{cid}"
     return cid, uri

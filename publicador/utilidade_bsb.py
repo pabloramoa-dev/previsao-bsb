@@ -4,6 +4,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.parse import urlparse
+import localizacao_capital
 import requests
 from publicador.instagram_bsb import cfg, verificar_destino, _req, _norm, ler_estado
 from publicador.pausa_migracao import exigir_liberacao
@@ -60,7 +61,7 @@ def main():
         save()
         payload={"media_type":kind,"upload_type":"resumable"}
         if kind=="REELS": payload.update(caption=caption,share_to_feed="true",is_ai_generated="true",thumb_offset="2000")
-        cont=graph("POST",c["user"]+"/media",data=payload)
+        cont=localizacao_capital.criar(lambda dados: graph("POST",c["user"]+"/media",data=dados),payload)
         cid=str(cont["id"]); uri=cont.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{c['versao']}/{cid}"
         if not cid.isdecimal() or urlparse(uri).scheme!="https" or urlparse(uri).hostname!="rupload.facebook.com":
             raise RuntimeError("Container inválido")
