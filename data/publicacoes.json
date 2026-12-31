@@ -1082,5 +1082,20 @@
         "fim": "2027-01-02T23:59:00-03:00"
       }
     }
+  },
+  "2026-12-31:manha": {
+    "status": "publicado",
+    "media_id": "18136549873945862",
+    "permalink": "https://www.instagram.com/reel/Dhm2vcChftV/",
+    "timestamp": "2026-12-31T09:00:35+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2026-12-31T06:00:44-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "No Distrito Federal, a chuva é mais provável entre 17 e 19 horas.",
+      "tema": "chuva",
+      "duracao_s": 23.09,
+      "turno": "manha"
+    }
   }
 }
