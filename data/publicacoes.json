@@ -1139,5 +1139,20 @@
       "duracao_s": 20.77,
       "turno": "manha"
     }
+  },
+  "2027-01-01:noite": {
+    "status": "publicado",
+    "media_id": "18663340432016985",
+    "permalink": "https://www.instagram.com/reel/Dhquu86Nc-o/",
+    "timestamp": "2027-01-01T21:07:34+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2027-01-01T18:07:40-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Brazlândia: temperatura entre 19 e 31 graus amanhã. Em relação a hoje, fica mais quente: a máxima sobe cerca de 3 graus. E, diferente de hoje, amanhã tem chuva.",
+      "tema": "temperatura",
+      "duracao_s": 27.93,
+      "turno": "noite"
+    }
   }
 }
