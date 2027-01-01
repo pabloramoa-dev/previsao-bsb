@@ -1124,5 +1124,20 @@
         "fim": "2027-01-02T23:59:00-03:00"
       }
     }
+  },
+  "2027-01-01:manha": {
+    "status": "publicado",
+    "media_id": "18088186061395430",
+    "permalink": "https://www.instagram.com/reel/Dhpbh_9NgOL/",
+    "timestamp": "2027-01-01T09:00:33+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2027-01-01T06:00:41-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Sudoeste/Octogonal: temperatura máxima prevista de 29 graus hoje.",
+      "tema": "temperatura",
+      "duracao_s": 20.77,
+      "turno": "manha"
+    }
   }
 }
