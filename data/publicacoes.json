@@ -1154,5 +1154,20 @@
       "duracao_s": 27.93,
       "turno": "noite"
     }
+  },
+  "2027-01-02:manha": {
+    "status": "publicado",
+    "media_id": "18081538790761876",
+    "permalink": "https://www.instagram.com/reel/DhsAUubOlc7/",
+    "timestamp": "2027-01-02T09:00:30+0000",
+    "conta": "tempobsb",
+    "publicado_em": "2027-01-02T06:00:38-03:00",
+    "retencao": {
+      "versao": "gancho_factual_v2",
+      "gancho": "Sobradinho II: umidade pode cair a 29 por cento hoje.",
+      "tema": "umidade",
+      "duracao_s": 21.39,
+      "turno": "manha"
+    }
   }
 }
